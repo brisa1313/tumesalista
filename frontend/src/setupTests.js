@@ -1,5 +1,8 @@
 import '@testing-library/jest-dom'
+import { configure } from '@testing-library/react'
 
-// Los flujos completos (login + panel) tardan más en las máquinas de GitHub Actions que en una laptop:
-// damos 20 s por prueba para que el CI no falle por lentitud del servidor, no por un error real.
+// Las máquinas de GitHub Actions son más lentas que una laptop.
+// - Cada prueba tiene hasta 20 s (los flujos completos hacen login, cargan el panel, etc.).
+// - findBy*/waitFor esperan hasta 5 s a que aparezca un elemento (por defecto solo 1 s).
 jest.setTimeout(20000)
+configure({ asyncUtilTimeout: 5000 })
