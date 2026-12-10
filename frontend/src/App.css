@@ -489,3 +489,5 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* Editor de reserva: el calendario no ocupa más de 340px y la hora/mesa aprovechan el resto */
 .editor{grid-template-columns:minmax(0,340px) minmax(0,1fr)}
 @media (max-width:960px){ .editor{grid-template-columns:1fr} }
+.estado-api__btn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#f3e9e1;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;margin-left:4px}
+@media (hover:hover){ .estado-api__btn:hover{background:rgba(255,255,255,.12)} }

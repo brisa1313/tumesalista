@@ -5,7 +5,6 @@ import { cargarRestaurantes, cargarResumenHoy } from './store/catalogoSlice'
 import Navegacion from './Components/layout/Navegacion'
 import Footer from './Components/layout/Footer'
 import Toast from './Components/ui/Toast'
-import BannerModo from './Components/ui/BannerModo'
 import Cargando from './Components/ui/Cargando'
 import Inicio from './Components/paginas/Inicio'
 import './App.css'
@@ -50,7 +49,6 @@ export default function App() {
   return (
     <HashRouter>
       <SubirAlCambiar />
-      <BannerModo />
       <Navegacion />
       <main id="contenido"><Rutas /></main>
       <Footer />
