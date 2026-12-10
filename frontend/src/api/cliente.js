@@ -34,8 +34,25 @@ async function detectarModo() {
  * Única puerta de entrada a los datos. Los componentes y Redux no saben si responde Laravel o el modo demo:
  * ambos devuelven lo mismo y lanzan ApiError(status, message, errors) con el mensaje de la regla que falló.
  */
+// Tiempo de respuesta (para medir qué tan rápido se mueven los datos)
+let ultimaMedicion = null
+const oyentesTiempo = new Set()
+export const alMedir = (fn) => { oyentesTiempo.add(fn); return () => oyentesTiempo.delete(fn) }
+export const ultimaRespuesta = () => ultimaMedicion
+const medir = (metodo, ruta, inicio) => {
+  ultimaMedicion = { metodo, ruta: ruta.split('?')[0], ms: Math.round(performance.now() - inicio), modo: modoActivo }
+  oyentesTiempo.forEach((fn) => fn(ultimaMedicion))
+}
+
 export async function request(metodo, ruta, cuerpo, token) {
   const modo = await detectarModo()
+  const inicio = performance.now()
+  try {
+    return await enviar(modo, metodo, ruta, cuerpo, token)
+  } finally { medir(metodo, ruta, inicio) }
+}
+
+async function enviar(modo, metodo, ruta, cuerpo, token) {
   if (modo === 'demo') return servidorDemo(metodo, ruta, cuerpo, token)
   let r
   try {

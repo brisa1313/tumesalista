@@ -30,6 +30,7 @@ class PromocionController extends ApiController
     public function store(Request $request)
     {
         $d = $this->validar($request);
+        if ($this->tituloRepetido($this->admin($request)->idrestaurante, $d['titulo'])) return $this->repetido();
         $p = Promocion::create(['idrestaurante' => $this->admin($request)->idrestaurante, 'descripcion' => $d['descripcion'] ?? ''] + $d);
         return $this->ok(self::promoJson($p), 'Promoción publicada', 201);
     }
@@ -39,8 +40,21 @@ class PromocionController extends ApiController
         $p = Promocion::find($id);
         if (!$this->esPropio($request, $p)) return $this->error('Promoción no encontrada', 404);
         $d = $this->validar($request);
+        if ($this->tituloRepetido($p->idrestaurante, $d['titulo'], $p->idpromocion)) return $this->repetido();
         $p->update(['descripcion' => $d['descripcion'] ?? ''] + $d);
         return $this->ok(self::promoJson($p->fresh()), 'Promoción actualizada');
+    }
+
+    // Unicidad: no puede haber dos promociones con el mismo título en un restaurante
+    private function tituloRepetido(int $idr, string $titulo, ?int $ignorar = null): bool
+    {
+        return Promocion::where('idrestaurante', $idr)->whereRaw('LOWER(TRIM(titulo)) = ?', [mb_strtolower(trim($titulo))])
+            ->when($ignorar, fn ($q) => $q->where('idpromocion', '!=', $ignorar))->exists();
+    }
+
+    private function repetido()
+    {
+        return $this->error('Ya tienes una promoción con ese título.', 422, ['titulo' => ['Ya tienes una promoción con ese título.']]);
     }
 
     public function destroy(Request $request, $id)

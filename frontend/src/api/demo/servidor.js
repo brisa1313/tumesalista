@@ -65,6 +65,7 @@ function adminDe(token) {
 }
 const propio = (a, x, nombre) => { if (!x || x.restauranteId !== a.restauranteId) falla(404, `${nombre} no encontrado`); return x }
 const exigir = (cond, campo, msg) => { if (!cond) falla(422, msg, { [campo]: [msg] }) }
+const igual = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase() // unicidad sin importar mayúsculas
 
 // ---------- rutas ----------
 const RUTAS = [
@@ -143,13 +144,13 @@ const RUTAS = [
   ['GET', /^\/admin\/mesas$/, (_p, _d, t) => db.mesas.filter((m) => m.restauranteId === adminDe(t).restauranteId).map(mesaJson)],
   ['POST', /^\/admin\/mesas$/, (_p, d, t) => {
     const a = adminDe(t); validarMesa(d)
-    exigir(!db.mesas.some((m) => m.restauranteId === a.restauranteId && m.nombre === d.nombre.trim()), 'nombre', 'Ya existe una mesa con ese nombre.')
+    exigir(!db.mesas.some((m) => m.restauranteId === a.restauranteId && igual(m.nombre, d.nombre)), 'nombre', 'Ya existe una mesa con ese nombre.')
     const m = { id: db.seq++, restauranteId: a.restauranteId, nombre: d.nombre.trim(), capacidad: +d.capacidad, zona: d.zona.trim(), descripcion: d.descripcion || '', codigo: `R${a.restauranteId}-${Date.now()}`, activa: true }
     db.mesas.push(m); return ok(mesaJson(m), 'Mesa registrada correctamente')
   }],
   ['PUT', /^\/admin\/mesas\/(\d+)$/, ([id], d, t) => {
     const m = propio(adminDe(t), db.mesas.find((x) => x.id === +id), 'Mesa'); validarMesa(d)
-    exigir(!db.mesas.some((x) => x.restauranteId === m.restauranteId && x.nombre === d.nombre.trim() && x.id !== m.id), 'nombre', 'Ya existe una mesa con ese nombre.')
+    exigir(!db.mesas.some((x) => x.restauranteId === m.restauranteId && igual(x.nombre, d.nombre) && x.id !== m.id), 'nombre', 'Ya existe una mesa con ese nombre.')
     const grandes = futurasMesa(m.id).filter((r) => r.personas > +d.capacidad)
     if (grandes.length) falla(409, `No puedes bajar la capacidad: hay ${grandes.length} reserva(s) futura(s) de más de ${d.capacidad} personas en esta mesa. Muévelas primero.`)
     if (d.activa === false && futurasMesa(m.id).length) falla(409, 'La mesa tiene reservas futuras. Muévelas o cancélalas antes de desactivarla.')
@@ -167,11 +168,17 @@ const RUTAS = [
     return db.bloqueos.filter((b) => ids.includes(b.mesaId) && b.fecha >= hoyISO()).sort((a, b) => (a.fecha + a.desde).localeCompare(b.fecha + b.desde))
   }],
   ['POST', /^\/admin\/bloqueos$/, (_p, d, t) => {
-    const m = propio(adminDe(t), db.mesas.find((x) => x.id === +d.mesaId), 'Mesa')
-    if (!d.fecha || d.fecha < hoyISO()) falla(422, 'La fecha ya pasó.')
-    if (!d.motivo?.trim()) falla(422, 'Indica el motivo del bloqueo.', { motivo: ['Indica el motivo del bloqueo.'] })
+    const a = adminDe(t)
+    exigir(d.mesaId, 'mesaId', 'Elige la mesa que quieres bloquear.')
+    exigir(d.fecha, 'fecha', 'Elige la fecha.')
+    exigir(d.motivo?.trim(), 'motivo', 'Indica el motivo del bloqueo.')
+    const m = propio(a, db.mesas.find((x) => x.id === +d.mesaId), 'Mesa')
+    if (d.fecha < hoyISO()) falla(422, 'La fecha ya pasó.')
     const ini = aMinutos(d.desde), fin = aMinutos(d.hasta)
     if (fin <= ini) falla(422, 'La hora final debe ser mayor que la inicial.')
+    // Unicidad: la mesa no puede tener dos bloqueos que se crucen el mismo día
+    const rep = db.bloqueos.find((b) => b.mesaId === m.id && b.fecha === d.fecha && aMinutos(b.desde) < fin && ini < aMinutos(b.hasta))
+    if (rep) falla(422, `Esa mesa ya está bloqueada de ${rep.desde} a ${rep.hasta} ese día.`)
     const choques = activasMesa(m.id, d.fecha).filter((r) => aMinutos(r.hora) < fin && ini < aMinutos(r.hora) + REGLAS.DURACION_MIN)
     if (choques.length) falla(409, `Hay ${choques.length} reserva(s) en ese horario (${choques.map((r) => r.hora).join(', ')}). Muévelas a otra mesa antes de bloquear.`, { reservas: choques.map((r) => r.id) })
     const b = { id: db.seq++, mesaId: m.id, fecha: d.fecha, desde: d.desde, hasta: d.hasta, motivo: d.motivo.trim() }
@@ -190,19 +197,20 @@ const RUTAS = [
   }],
   ['POST', /^\/admin\/platos$/, (_p, d, t) => {
     const a = adminDe(t); validarPlato(d)
-    exigir(!db.platos.some((p) => p.restauranteId === a.restauranteId && p.nombre === d.nombre.trim()), 'nombre', 'Ese plato ya está en la carta.')
+    exigir(!db.platos.some((p) => p.restauranteId === a.restauranteId && igual(p.nombre, d.nombre)), 'nombre', 'Ese plato ya está en la carta.')
     const p = { id: db.seq++, restauranteId: a.restauranteId, nombre: d.nombre.trim(), descripcion: d.descripcion || '', categoria: d.categoria, precio: Math.round(+d.precio * 100) / 100, disponible: !!d.disponible }
     db.platos.push(p); return ok(p, 'Plato registrado correctamente')
   }],
   ['PUT', /^\/admin\/platos\/(\d+)$/, ([id], d, t) => {
     const p = propio(adminDe(t), db.platos.find((x) => x.id === +id), 'Plato'); validarPlato(d)
+    exigir(!db.platos.some((x) => x.restauranteId === p.restauranteId && x.id !== p.id && igual(x.nombre, d.nombre)), 'nombre', 'Ese plato ya está en la carta.')
     Object.assign(p, { nombre: d.nombre.trim(), descripcion: d.descripcion || '', categoria: d.categoria, precio: Math.round(+d.precio * 100) / 100, disponible: !!d.disponible })
     return ok(p, 'Plato actualizado')
   }],
   ['DELETE', /^\/admin\/platos\/(\d+)$/, ([id], _d, t) => { const p = propio(adminDe(t), db.platos.find((x) => x.id === +id), 'Plato'); db.platos = db.platos.filter((x) => x !== p); return ok(null, 'Plato eliminado correctamente') }],
   ['GET', /^\/admin\/promociones$/, (_p, _d, t) => db.promos.filter((p) => p.restauranteId === adminDe(t).restauranteId).sort((a, b) => b.id - a.id)],
-  ['POST', /^\/admin\/promociones$/, (_p, d, t) => { const a = adminDe(t); validarPromo(d); const p = { id: db.seq++, restauranteId: a.restauranteId, ...limpiaPromo(d) }; db.promos.push(p); return ok(p, 'Promoción publicada') }],
-  ['PUT', /^\/admin\/promociones\/(\d+)$/, ([id], d, t) => { const p = propio(adminDe(t), db.promos.find((x) => x.id === +id), 'Promoción'); validarPromo(d); Object.assign(p, limpiaPromo(d)); return ok(p, 'Promoción actualizada') }],
+  ['POST', /^\/admin\/promociones$/, (_p, d, t) => { const a = adminDe(t); validarPromo(d); promoUnica(a.restauranteId, d.titulo); const p = { id: db.seq++, restauranteId: a.restauranteId, ...limpiaPromo(d) }; db.promos.push(p); return ok(p, 'Promoción publicada') }],
+  ['PUT', /^\/admin\/promociones\/(\d+)$/, ([id], d, t) => { const p = propio(adminDe(t), db.promos.find((x) => x.id === +id), 'Promoción'); validarPromo(d); promoUnica(p.restauranteId, d.titulo, p.id); Object.assign(p, limpiaPromo(d)); return ok(p, 'Promoción actualizada') }],
   ['DELETE', /^\/admin\/promociones\/(\d+)$/, ([id], _d, t) => { const p = propio(adminDe(t), db.promos.find((x) => x.id === +id), 'Promoción'); db.promos = db.promos.filter((x) => x !== p); return ok(null, 'Promoción eliminada') }],
 ]
 
@@ -221,6 +229,7 @@ function validarPromo(d) {
   exigir((d.etiqueta || '').trim(), 'etiqueta', 'Indica el beneficio, por ejemplo -20%, 2x1 o S/ 45.')
   exigir(d.hasta >= hoyISO(), 'hasta', 'La fecha de vigencia no puede estar en el pasado.')
 }
+const promoUnica = (rid, titulo, ignorar) => exigir(!db.promos.some((p) => p.restauranteId === rid && p.id !== ignorar && igual(p.titulo, titulo)), 'titulo', 'Ya tienes una promoción con ese título.')
 const limpiaPromo = (d) => ({ titulo: d.titulo.trim(), descripcion: d.descripcion || '', etiqueta: d.etiqueta.trim(), dias: d.dias || 'Todos los días', hasta: d.hasta, activa: !!d.activa })
 
 /** Atiende una petición como lo haría la API (con una pequeña demora para que se vea el estado "cargando"). */

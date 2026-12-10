@@ -39,7 +39,7 @@ class PlatoController extends ApiController
     {
         $d = $this->validar($request);
         $idr = $this->admin($request)->idrestaurante;
-        if (Plato::where('idrestaurante', $idr)->where('nombreplato', trim($d['nombre']))->exists()) {
+        if (Plato::where('idrestaurante', $idr)->whereRaw('LOWER(TRIM(nombreplato)) = ?', [mb_strtolower(trim($d['nombre']))])->exists()) {
             return $this->error('Ese plato ya está en la carta.', 422, ['nombre' => ['Ese plato ya está en la carta.']]);
         }
         $p = Plato::create(['idrestaurante' => $idr] + $this->datos($d));
@@ -51,8 +51,8 @@ class PlatoController extends ApiController
         $p = Plato::find($id);
         if (!$this->esPropio($request, $p)) return $this->error('Plato no encontrado', 404);
         $d = $this->validar($request);
-        if (Plato::where('idrestaurante', $p->idrestaurante)->where('nombreplato', trim($d['nombre']))->where('idplato', '!=', $p->idplato)->exists()) {
-            return $this->error('Ese plato ya está en la carta.', 422);
+        if (Plato::where('idrestaurante', $p->idrestaurante)->whereRaw('LOWER(TRIM(nombreplato)) = ?', [mb_strtolower(trim($d['nombre']))])->where('idplato', '!=', $p->idplato)->exists()) {
+            return $this->error('Ese plato ya está en la carta.', 422, ['nombre' => ['Ese plato ya está en la carta.']]);
         }
         $p->update($this->datos($d));
         return $this->ok(self::platoJson($p->fresh()), 'Plato actualizado');

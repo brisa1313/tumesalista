@@ -6,6 +6,8 @@ import { cargarCarta } from '../../store/catalogoSlice'
 import { soles } from '../../utils/fechas'
 import Modal from '../ui/Modal'
 import Cargando from '../ui/Cargando'
+import Campo from '../ui/Campo'
+import { validar, repetido, erroresApi, REGLAS_PLATO } from '../../utils/validar'
 
 const CATEGORIAS = ['Entradas', 'Platos de fondo', 'Postres', 'Bebidas']
 const VACIO = { nombre: '', categoria: 'Platos de fondo', precio: '', descripcion: '', disponible: true }
@@ -16,6 +18,7 @@ export default function AdminCarta({ resto }) {
   const platos = useSelector((s) => s.catalogo.cartas[resto.id])
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
+  const [campos, setCampos] = useState({})
   const [borrar, setBorrar] = useState(null)
   const [cat, setCat] = useState('Todas')
 
@@ -25,11 +28,16 @@ export default function AdminCarta({ resto }) {
 
   const guardar = async (e) => {
     e.preventDefault(); setError('')
-    const datos = { ...form, precio: +form.precio }
+    // Validación: campos vacíos y plato repetido (también lo valida la API)
+    const errs = validar(form, REGLAS_PLATO)
+    if (!errs.nombre && repetido(platos, 'nombre', form.nombre, form.id)) errs.nombre = 'Ese plato ya está en la carta.'
+    setCampos(errs)
+    if (Object.keys(errs).length) return
+    const datos = { ...form, nombre: form.nombre.trim(), precio: +form.precio }
     try {
       const { message } = form.id ? await api.editarPlato(sesion.token, form.id, datos) : await api.crearPlato(sesion.token, datos)
       notificar(`${message}: ${form.nombre} · ${soles(datos.precio)}`); setForm(null); recargar()
-    } catch (err) { setError(err.message) }
+    } catch (err) { const c = erroresApi(err); setCampos(c); if (!Object.keys(c).length) setError(err.message) }
   }
   const alternar = async (p) => {
     try { await api.editarPlato(sesion.token, p.id, { ...p, disponible: !p.disponible }); recargar(); notificar(`${p.nombre}: ${p.disponible ? 'marcado como agotado' : 'disponible otra vez'}.`) } catch (err) { notificar(err.message, 'error') }
@@ -42,7 +50,7 @@ export default function AdminCarta({ resto }) {
   if (!platos) return <Cargando />
   return (
     <section className="card">
-      <div className="seccion__top"><h2 className="h3">Carta y precios ({platos.length} platos)</h2><button className="btn btn--sm" onClick={() => { setError(''); setForm(VACIO) }}>+ Nuevo plato</button></div>
+      <div className="seccion__top"><h2 className="h3">Carta y precios ({platos.length} platos)</h2><button className="btn btn--sm" onClick={() => { setError(''); setCampos({}); setForm(VACIO) }}>+ Nuevo plato</button></div>
       <div className="chips">{['Todas', ...CATEGORIAS].map((c) => <button key={c} className={`chip ${cat === c ? 'is-sel' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}</div>
       <div className="tabla-scroll">
         <table className="tabla">
@@ -53,7 +61,7 @@ export default function AdminCarta({ resto }) {
                 <td><strong>{p.nombre}</strong><br /><small className="muted">{p.descripcion}</small></td>
                 <td>{p.categoria}</td><td className="num">{soles(p.precio)}</td>
                 <td><label className="switch"><input type="checkbox" checked={p.disponible} onChange={() => alternar(p)} aria-label={`${p.nombre} disponible`} /><span className="switch__ui" /></label></td>
-                <td className="tabla__acciones"><button className="mini mini--ghost" onClick={() => { setError(''); setForm({ ...p }) }}>Editar</button><button className="mini mini--danger" onClick={() => setBorrar(p)}>Eliminar</button></td>
+                <td className="tabla__acciones"><button className="mini mini--ghost" onClick={() => { setError(''); setCampos({}); setForm({ ...p }) }}>Editar</button><button className="mini mini--danger" onClick={() => setBorrar(p)}>Eliminar</button></td>
               </tr>
             ))}
           </tbody>
@@ -62,9 +70,9 @@ export default function AdminCarta({ resto }) {
       <Modal abierto={!!form} titulo={form?.id ? 'Editar plato' : 'Nuevo plato'} onCerrar={() => setForm(null)}>
         {form && (
           <form onSubmit={guardar} noValidate className="form-grid">
-            <div className="span-2"><label className="lbl" htmlFor="p-nombre">Nombre</label><input id="p-nombre" className="input" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></div>
-            <div><label className="lbl" htmlFor="p-cat">Categoría</label><select id="p-cat" className="input" value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</select></div>
-            <div><label className="lbl" htmlFor="p-precio">Precio (S/)</label><input id="p-precio" type="number" step="0.10" min="0" className="input" value={form.precio} onChange={(e) => setForm({ ...form, precio: e.target.value })} /></div>
+            <Campo id="p-nombre" label="Nombre" className="span-2" error={campos.nombre}><input maxLength={100} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></Campo>
+            <Campo id="p-cat" label="Categoría" error={campos.categoria}><select value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</select></Campo>
+            <Campo id="p-precio" label="Precio (S/)" error={campos.precio}><input type="number" step="0.10" min="0" value={form.precio} onChange={(e) => setForm({ ...form, precio: e.target.value })} /></Campo>
             <div className="span-2"><label className="lbl" htmlFor="p-desc">Descripción</label><textarea id="p-desc" rows={2} className="input" value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} /></div>
             <label className="check span-2"><input type="checkbox" checked={form.disponible} onChange={(e) => setForm({ ...form, disponible: e.target.checked })} /> Disponible hoy</label>
             {error && <p className="aviso aviso--error span-2" role="alert">{error}</p>}

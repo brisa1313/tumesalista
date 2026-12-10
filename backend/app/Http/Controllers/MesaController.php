@@ -31,7 +31,7 @@ class MesaController extends ApiController
     {
         $d = $request->validate($this->reglas());
         $idr = $this->admin($request)->idrestaurante;
-        if (Mesa::where('idrestaurante', $idr)->where('nombremessa', $d['nombre'])->exists()) {
+        if (Mesa::where('idrestaurante', $idr)->whereRaw('LOWER(TRIM(nombremessa)) = ?', [mb_strtolower(trim($d['nombre']))])->exists()) {
             return $this->error('Ya existe una mesa con ese nombre.', 422, ['nombre' => ['Ya existe una mesa con ese nombre.']]);
         }
         $mesa = Mesa::create(['idrestaurante' => $idr, 'nombremessa' => $d['nombre'], 'cantidadsillas' => $d['capacidad'],
@@ -53,7 +53,7 @@ class MesaController extends ApiController
         $mesa = Mesa::find($id);
         if (!$this->esPropio($request, $mesa)) return $this->error('Mesa no encontrada', 404);
         $d = $request->validate($this->reglas() + ['activa' => 'sometimes|boolean']);
-        if (Mesa::where('idrestaurante', $mesa->idrestaurante)->where('nombremessa', $d['nombre'])->where('idmesa', '!=', $mesa->idmesa)->exists()) {
+        if (Mesa::where('idrestaurante', $mesa->idrestaurante)->whereRaw('LOWER(TRIM(nombremessa)) = ?', [mb_strtolower(trim($d['nombre']))])->where('idmesa', '!=', $mesa->idmesa)->exists()) {
             return $this->error('Ya existe una mesa con ese nombre.', 422, ['nombre' => ['Ya existe una mesa con ese nombre.']]);
         }
         $grandes = $this->futuras($mesa)->filter(fn ($r) => $r->cantidadpersonas > $d['capacidad']);

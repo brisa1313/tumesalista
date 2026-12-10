@@ -463,3 +463,6 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .tabs-sec__btn.is-sel:hover{color:var(--cherry)}
   .resto.is-sel:hover{border-color:var(--cherry)}
 }
+.estado-api{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;opacity:.85;margin:20px 0 0}
+.estado-api__punto{width:8px;height:8px;border-radius:50%;background:var(--butter-d)}
+.estado-api--ok .estado-api__punto{background:#5fd08a;animation:pulso 1.8s infinite}

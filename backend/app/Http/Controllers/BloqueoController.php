@@ -33,9 +33,15 @@ class BloqueoController extends ApiController
         if ($d['fecha'] < ReglasReserva::momentoActual()->toDateString()) return $this->error('La fecha ya pasó.');
         if (ReglasReserva::aMin($d['hasta']) <= ReglasReserva::aMin($d['desde'])) return $this->error('La hora final debe ser mayor que la inicial.');
 
-        // Si hay reservas en ese rango, se avisa para que el restaurante las mueva primero
         $ini = ReglasReserva::aMin($d['desde']);
         $fin = ReglasReserva::aMin($d['hasta']);
+        // Unicidad: la mesa no puede tener dos bloqueos que se crucen el mismo día
+        $repetido = BloqueoMesa::where('idmesa', $mesa->idmesa)->where('fecha', $d['fecha'])->get()
+            ->first(fn ($b) => ReglasReserva::aMin(substr($b->horainicio, 0, 5)) < $fin && $ini < ReglasReserva::aMin(substr($b->horafin, 0, 5)));
+        if ($repetido) {
+            return $this->error('Esa mesa ya está bloqueada de ' . substr($repetido->horainicio, 0, 5) . ' a ' . substr($repetido->horafin, 0, 5) . ' ese día.', 422);
+        }
+        // Si hay reservas en ese rango, se avisa para que el restaurante las mueva primero
         $choques = ReglasReserva::reservasActivas($mesa->idmesa, $d['fecha'])
             ->filter(fn ($r) => ReglasReserva::aMin($r->horainicio) < $fin && $ini < ReglasReserva::aMin($r->horainicio) + ReglasReserva::DURACION_MIN);
         if ($choques->count()) {
