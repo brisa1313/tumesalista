@@ -135,6 +135,29 @@ class DatabaseSeeder extends Seeder
             $ri++;
         }
 
+        // Horarios llenos desde ya (próximos 10 días): el almuerzo de las 13:30 copado en todas las mesas
+        // y, viernes y sábado, las mesas grandes a las 19:30. Así el comensal ve horarios tachados.
+        foreach ($ids as $idr) {
+            $mesas = Mesa::where('idrestaurante', $idr)->get();
+            for ($d = 0; $d <= 10; $d++) {
+                $fecha = $hoy->copy()->addDays($d)->toDateString();
+                $turnos = RR::turnos($idr, $fecha);
+                $dow = Carbon::parse($fecha)->isoWeekday();
+                $llenar = [['13:30', fn ($m) => true]];
+                if (in_array($dow, [5, 6])) $llenar[] = ['19:30', fn ($m) => $m->cantidadsillas >= 6];
+                foreach ($llenar as [$hora, $filtro]) {
+                    if (!in_array($hora, $turnos)) continue;
+                    foreach ($mesas->filter($filtro) as $mesa) {
+                        if (RR::reservasActivas($mesa->idmesa, $fecha)->contains(fn ($x) => RR::seCruzan(substr($x->horainicio, 0, 5), $hora))) continue;
+                        $personas = $mesa->cantidadsillas >= 6 ? $mesa->cantidadsillas - 1 : $mesa->cantidadsillas;
+                        Reserva::create(['idrestaurante' => $idr, 'cliente' => $cliente(), 'mesa' => $mesa->idmesa, 'fechareserva' => $fecha,
+                            'horainicio' => $hora, 'horafin' => RR::aHora(RR::aMin($hora) + RR::DURACION_MIN), 'cantidadpersonas' => $personas,
+                            'estado' => 'confirmada', 'estadoreserva' => 1, 'fechasistema' => $hoy->toDateString()]);
+                    }
+                }
+            }
+        }
+
         // Cliente de demostración con 2 inasistencias recientes: su DNI aparece bloqueado
         $pedro = Cliente::create(['dni' => '45678912', 'nombres' => 'Pedro', 'apellidos' => 'Ramos Díaz', 'telefono' => '911222333',
             'correo' => 'pedro.ramos@correo.pe', 'fechasistema' => $hoy->toDateString()]);

@@ -82,6 +82,31 @@ export function datosIniciales() {
       }
     }
   })
+  // Horarios llenos desde ya (próximos 10 días): el almuerzo de las 13:30 copado en todas las mesas
+  // y, viernes y sábado, las mesas grandes a las 19:30. Así el comensal ve horarios tachados (igual que el seeder).
+  let k = 0
+  db.restaurantes.forEach((resto) => {
+    const mesas = db.mesas.filter((m) => m.restauranteId === resto.id)
+    const horario = db.horarios.filter((h) => h.restauranteId === resto.id)
+    for (let d = 0; d <= 10; d++) {
+      const fecha = sumarDias(hoy, d)
+      const turnos = turnosDelDia(horario, fecha)
+      const llenar = [['13:30', () => true]]
+      if ([5, 6].includes(diaSemana(fecha))) llenar.push(['19:30', (m) => m.capacidad >= 6])
+      for (const [hora, filtro] of llenar) {
+        if (!turnos.includes(hora)) continue
+        for (const mesa of mesas.filter(filtro)) {
+          if (db.reservas.some((x) => x.mesaId === mesa.id && x.fecha === fecha && !['cancelada', 'no_asistio'].includes(x.estado) && seCruzan(x.hora, hora))) continue
+          const nom = NOMBRES[k % NOMBRES.length], dni = String(30000000 + k * 7919)
+          db.reservas.push({ id: id(), restauranteId: resto.id, mesaId: mesa.id, fecha, hora, horaFin: aHora(aMinutos(hora) + REGLAS.DURACION_MIN),
+            personas: mesa.capacidad >= 6 ? mesa.capacidad - 1 : mesa.capacidad, estado: 'confirmada', motivo: '', garantia: null,
+            dni, nombres: nom, apellidos: `${APELLIDOS[k % 14]} ${APELLIDOS[(k * 5) % 14]}`, celular: '9' + String(10000000 + k * 104729).slice(-8),
+            correo: `${nom.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}${dni}@correo.pe` })
+          k++
+        }
+      }
+    }
+  })
   // Cliente de demostración con 2 inasistencias recientes: su DNI aparece bloqueado
   ;[-12, -5].forEach((d) => {
     const fecha = sumarDias(hoy, d)

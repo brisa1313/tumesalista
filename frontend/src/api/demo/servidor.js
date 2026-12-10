@@ -6,7 +6,7 @@ import { REGLAS, ESTADOS_LIBRES, turnosDelDia, seCruzan, bloqueoQueCruza, minuto
  * "Servidor" del modo demo: responde las mismas rutas que la API de Laravel, con las mismas reglas y mensajes,
  * guardando los datos en el navegador (localStorage). Se usa cuando la API no está disponible (por ejemplo, en Vercel).
  */
-const CLAVE = 'tumesalista.demo.v2'
+const CLAVE = 'tumesalista.demo.v3'
 let db = null
 
 function cargar() {

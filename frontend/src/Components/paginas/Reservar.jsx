@@ -14,6 +14,7 @@ import MapaMesas from '../reserva/MapaMesas'
 import MensajeSimulado from '../reserva/MensajeSimulado'
 import Modal from '../ui/Modal'
 import Cargando from '../ui/Cargando'
+import LeyendaHoras from '../reserva/LeyendaHoras'
 
 const PASOS = ['Restaurante', 'Fecha y hora', 'Mesa', 'Tus datos']
 const VACIO = { dni: '', nombres: '', apellidos: '', celular: '', correo: '' }
@@ -131,7 +132,7 @@ function FlujoReserva() {
       <ol className="pasos" aria-label="Pasos de la reserva">
         {PASOS.map((p, i) => (
           <li key={p} className={`pasos__item ${i === paso ? 'is-actual' : ''} ${i < paso ? 'is-hecho' : ''}`}>
-            <button type="button" disabled={i > paso} onClick={() => setPaso(i)} aria-current={i === paso ? 'step' : undefined}><span>{i < paso ? '✓' : i + 1}</span>{p}</button>
+            <button type="button" disabled={i > paso} onClick={() => setPaso(i)} aria-current={i === paso ? 'step' : undefined}><span>{i < paso ? '✓' : i + 1}</span><b className="pasos__txt">{p}</b></button>
           </li>
         ))}
       </ol>
@@ -159,7 +160,7 @@ function FlujoReserva() {
                 {garantia && <p className="hint hint--info">Para {REGLAS.PERSONAS_GARANTIA} o más personas se pide una garantía de {soles(REGLAS.MONTO_GARANTIA)} por Yape (se descuenta de tu cuenta).</p>}
                 <h2 className="h3">Hora {cargando && <small className="muted">· cargando…</small>}</h2>
                 <SelectorHorario turnos={turnos} valor={hora} onChange={setHora} libresPorHora={libres} />
-                {turnos.length > 0 && <p className="hint hint--gris">Cada reserva dura {REGLAS.DURACION_MIN} min. Los horarios tachados no tienen mesas para {personas}.</p>}
+                {turnos.length > 0 && <LeyendaHoras personas={personas} />}
               </div>
             </div>
           )}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useUi } from '../../context/UiContext'
 
 export default function Toast() {
@@ -9,5 +10,5 @@ export default function Toast() {
     return () => clearTimeout(t)
   }, [toast, dispatch])
   if (!toast) return null
-  return <div key={toast.id} className={`toast toast--${toast.tipo}`} role="status">{toast.texto}</div>
+  return createPortal(<div key={toast.id} className={`toast toast--${toast.tipo}`} role="status">{toast.texto}</div>, document.body)
 }

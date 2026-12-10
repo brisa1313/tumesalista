@@ -3,6 +3,7 @@ import Modal from '../ui/Modal'
 import Calendario from './Calendario'
 import SelectorHorario from './SelectorHorario'
 import MapaMesas from './MapaMesas'
+import LeyendaHoras from './LeyendaHoras'
 import { useOcupacion } from '../../hooks/useOcupacion'
 import { disponibilidad, estadoMesas, REGLAS } from '../../utils/reglas'
 import { formatoLargo } from '../../utils/fechas'
@@ -68,6 +69,7 @@ export default function EditorReserva({ reserva, restaurante, mesas: mesasProp, 
         <div>
           <span className="lbl">Hora {cargando && <small className="muted">· actualizando…</small>}</span>
           <SelectorHorario turnos={turnos} valor={hora} onChange={cambiarHora} libresPorHora={libres} />
+          {turnos.length > 0 && <LeyendaHoras personas={personas} />}
           <span className="lbl">Mesa</span>
           <MapaMesas mesas={mesas} estados={estados} personas={personas} seleccion={mesaId} onSelect={elegirMesa} />
           <div className="leyenda"><span className="ley ley--libre">Libre</span><span className="ley ley--sel">Elegida</span><span className="ley ley--ocupada">Ocupada</span><span className="ley ley--bloqueada">Bloqueada</span></div>
