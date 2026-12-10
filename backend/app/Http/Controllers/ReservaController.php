@@ -21,7 +21,7 @@ class ReservaController extends ApiController
     {
         $d = $request->validate([
             'restauranteId' => 'required|integer|exists:restaurante,idrestaurante', 'mesaId' => 'required|integer',
-            'fecha' => 'required|date_format:Y-m-d', 'hora' => ['required', 'regex:/^\d{2}:\d{2}$/'], 'personas' => 'required|integer|min:1|max:20',
+            'fecha' => 'required|date_format:Y-m-d', 'hora' => ['required', 'regex:/^\d{2}:\d{2}$/'], 'personas' => 'required|integer|min:1|max:20', 'motivo' => 'nullable|string|max:150',
             'dni' => ['required', 'regex:/^\d{8}$/'], 'nombres' => 'required|string|min:2|max:100', 'apellidos' => 'required|string|min:2|max:100',
             'celular' => ['required', 'regex:/^9\d{8}$/'], 'correo' => 'required|email|max:100',
             'garantia' => 'nullable|array', 'garantia.operacion' => ['nullable', 'regex:/^\d{6,12}$/'],
@@ -30,6 +30,7 @@ class ReservaController extends ApiController
         ]);
         if ($e = ReglasReserva::validarDni($d['dni'], $d['restauranteId'], $d['fecha'])) return $this->error(...$e);
         if ($e = ReglasReserva::validar($d['restauranteId'], $d['mesaId'], $d['fecha'], $d['hora'], $d['personas'])) return $this->error(...$e);
+        if ($e = ReglasReserva::validarTamano($d['restauranteId'], $d['mesaId'], $d['personas'])) return $this->error(...$e);
         $garantia = $d['personas'] >= ReglasReserva::PERSONAS_GARANTIA;
         if ($garantia && empty($d['garantia']['operacion'])) {
             return $this->error('Para grupos de ' . ReglasReserva::PERSONAS_GARANTIA . ' o más personas se requiere la garantía por Yape.');
@@ -42,7 +43,7 @@ class ReservaController extends ApiController
                 'idrestaurante' => $d['restauranteId'], 'cliente' => $cliente->idcliente, 'mesa' => $d['mesaId'],
                 'fechareserva' => $d['fecha'], 'horainicio' => $d['hora'],
                 'horafin' => ReglasReserva::aHora(ReglasReserva::aMin($d['hora']) + ReglasReserva::DURACION_MIN),
-                'cantidadpersonas' => $d['personas'], 'estado' => 'pendiente', 'fechasistema' => now()->toDateString(),
+                'cantidadpersonas' => $d['personas'], 'motivo' => trim($d['motivo'] ?? ''), 'estado' => 'pendiente', 'fechasistema' => now()->toDateString(),
                 'garantia_operacion' => $garantia ? $d['garantia']['operacion'] : null, 'garantia_monto' => $garantia ? ReglasReserva::MONTO_GARANTIA : null,
                 'tipopago' => $garantia ? 'Garantía Yape' : 'En el local',
             ]);

@@ -9,7 +9,7 @@ import Cargando from '../ui/Cargando'
 import Campo from '../ui/Campo'
 import { validar, repetido, erroresApi, REGLAS_PLATO } from '../../utils/validar'
 
-const CATEGORIAS = ['Entradas', 'Platos de fondo', 'Postres', 'Bebidas']
+const CATEGORIAS = ['Entradas', 'Platos de fondo', 'Postres', 'Bebidas', 'Bebidas con alcohol']
 const VACIO = { nombre: '', categoria: 'Platos de fondo', precio: '', descripcion: '', disponible: true }
 
 export default function AdminCarta({ resto }) {

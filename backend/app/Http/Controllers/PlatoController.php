@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 /** Carta del restaurante. Se mantienen los nombres de columnas de clase (nombreplato, categoria, estadoplato). */
 class PlatoController extends ApiController
 {
-    public const CATEGORIAS = ['Entradas', 'Platos de fondo', 'Postres', 'Bebidas'];
+    public const CATEGORIAS = ['Entradas', 'Platos de fondo', 'Postres', 'Bebidas', 'Bebidas con alcohol'];
 
     public static function platoJson(Plato $p): array
     {

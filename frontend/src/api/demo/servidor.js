@@ -1,12 +1,12 @@
 import { datosIniciales } from './datos'
 import { hoyISO, aHora, aMinutos } from '../../utils/fechas'
-import { REGLAS, ESTADOS_LIBRES, turnosDelDia, seCruzan, bloqueoQueCruza, minutosPara, estadoDni, VALIDA } from '../../utils/reglas'
+import { limiteSillas, REGLAS, ESTADOS_LIBRES, turnosDelDia, seCruzan, bloqueoQueCruza, minutosPara, estadoDni, VALIDA } from '../../utils/reglas'
 
 /**
  * "Servidor" del modo demo: responde las mismas rutas que la API de Laravel, con las mismas reglas y mensajes,
  * guardando los datos en el navegador (localStorage). Se usa cuando la API no está disponible (por ejemplo, en Vercel).
  */
-const CLAVE = 'tumesalista.demo.v3'
+const CLAVE = 'tumesalista.demo.v4'
 let db = null
 
 function cargar() {
@@ -48,6 +48,14 @@ function validar(rid, mesaId, fecha, hora, personas, ignorarId) {
   if (b) falla(409, `La mesa está bloqueada de ${b.desde} a ${b.hasta} (${b.motivo}).`)
 }
 
+// Igual que ReglasReserva::validarTamano: el comensal no ocupa una mesa demasiado grande para su grupo
+function validarTamano(rid, mesaId, personas) {
+  const m = db.mesas.find((x) => x.id === +mesaId)
+  if (m && m.capacidad > limiteSillas(db.mesas.filter((x) => x.restauranteId === +rid), personas)) {
+    falla(422, `${m.nombre} es para ${m.capacidad} personas: elige una mesa más adecuada para ${personas}.`)
+  }
+}
+
 function validarDni(dni, rid, fecha, ignorarId) {
   const est = estadoDni(db.reservas.filter((r) => r.dni === dni))
   if (est.bloqueado) falla(403, `Este DNI tiene ${est.faltas} inasistencias recientes y no puede reservar hasta el ${est.hasta.split('-').reverse().join('/')}.`)
@@ -87,10 +95,12 @@ const RUTAS = [
     for (const k of ['dni', 'nombres', 'apellidos', 'celular', 'correo']) { const v = VALIDA[k](d[k] ?? ''); exigir(v === true, k, v) }
     validarDni(d.dni, d.restauranteId, d.fecha)
     validar(d.restauranteId, d.mesaId, d.fecha, d.hora, d.personas)
+    validarTamano(d.restauranteId, d.mesaId, d.personas)
+    if ((d.motivo || '').length > 150) falla(422, 'El motivo no puede tener más de 150 caracteres.', { motivo: ['El motivo no puede tener más de 150 caracteres.'] })
     const garantia = d.personas >= REGLAS.PERSONAS_GARANTIA
     if (garantia && !/^\d{6,12}$/.test(d.garantia?.operacion || '')) falla(422, `Para grupos de ${REGLAS.PERSONAS_GARANTIA} o más personas se requiere la garantía por Yape.`)
     const r = { id: db.seq++, restauranteId: d.restauranteId, mesaId: d.mesaId, fecha: d.fecha, hora: d.hora, horaFin: aHora(aMinutos(d.hora) + REGLAS.DURACION_MIN),
-      personas: d.personas, estado: 'pendiente', motivo: '', garantia: garantia ? { monto: REGLAS.MONTO_GARANTIA, operacion: d.garantia.operacion } : null,
+      personas: d.personas, estado: 'pendiente', motivo: (d.motivo || '').trim(), garantia: garantia ? { monto: REGLAS.MONTO_GARANTIA, operacion: d.garantia.operacion } : null,
       dni: d.dni, nombres: d.nombres.trim(), apellidos: d.apellidos.trim(), celular: d.celular, correo: d.correo.trim().toLowerCase() }
     db.reservas.push(r)
     return ok(r, 'Reserva registrada')
@@ -106,6 +116,7 @@ const RUTAS = [
     if (d.personas >= REGLAS.PERSONAS_GARANTIA && !r.garantia) falla(409, 'Para 6 o más personas se requiere garantía: haz una nueva reserva o llama al restaurante.')
     validarDni(r.dni, r.restauranteId, d.fecha, r.id)
     validar(r.restauranteId, d.mesaId, d.fecha, d.hora, d.personas, r.id)
+    validarTamano(r.restauranteId, d.mesaId, d.personas)
     aplicarCambio(r, d); r.estado = 'pendiente'
     return ok(r, 'Reserva modificada')
   }],

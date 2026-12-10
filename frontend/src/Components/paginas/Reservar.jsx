@@ -5,7 +5,7 @@ import { selectRestaurantes } from '../../store/catalogoSlice'
 import { api } from '../../api/endpoints'
 import { useOcupacion } from '../../hooks/useOcupacion'
 import { useUi } from '../../context/UiContext'
-import { disponibilidad, estadoMesas, requiereGarantia, erroresDe, REGLAS, turnosDelDia } from '../../utils/reglas'
+import { disponibilidad, estadoMesas, requiereGarantia, erroresDe, REGLAS, turnosDelDia, mesasAdecuadas } from '../../utils/reglas'
 import { hoyISO, sumarDias, formatoLargo, soles } from '../../utils/fechas'
 import SelectorRestaurante from '../reserva/SelectorRestaurante'
 import Calendario from '../reserva/Calendario'
@@ -19,6 +19,8 @@ import VerCartaModal from '../carta/VerCartaModal'
 
 const PASOS = ['Restaurante', 'Fecha y hora', 'Mesa', 'Tus datos']
 const VACIO = { dni: '', nombres: '', apellidos: '', celular: '', correo: '' }
+// Motivo de la reserva (mejora de la ronda 2): ayuda al restaurante a preparar la mesa
+const MOTIVOS = ['Cumpleaños', 'Aniversario', 'Cita', 'Reunión familiar', 'Reunión de trabajo', 'Otro']
 const CAMPOS = [['dni', 'DNI', 'numeric', 8], ['celular', 'Celular', 'tel', 9], ['nombres', 'Nombres', 'text'], ['apellidos', 'Apellidos', 'text'], ['correo', 'Correo', 'email']]
 
 // Primer día abierto desde hoy
@@ -38,6 +40,8 @@ function FlujoReserva() {
   const [mesaId, setMesaId] = useState(null)
   const [form, setForm] = useState(VACIO)
   const [operacion, setOperacion] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [detalle, setDetalle] = useState('')
   const [tocado, setTocado] = useState(false)
   const [politicas, setPoliticas] = useState(false)
   const [acepto, setAcepto] = useState(false)
@@ -54,8 +58,10 @@ function FlujoReserva() {
   const mesas = useMemo(() => resto?.mesas.filter((m) => m.activa !== false) || [], [resto])
   const maxPersonas = useMemo(() => Math.max(1, ...mesas.map((m) => m.capacidad)), [mesas])
   const diasCerrados = useMemo(() => resto?.horario.filter((h) => !h.abierto).map((h) => h.dia) || [], [resto])
-  const libres = useMemo(() => disponibilidad({ turnos, mesas, ocupadas, bloqueos, personas, fecha }), [turnos, mesas, ocupadas, bloqueos, personas, fecha])
-  const estados = useMemo(() => estadoMesas({ mesas, ocupadas, bloqueos, hora }), [mesas, ocupadas, bloqueos, hora])
+  // Solo mesas del tamaño del grupo: 2 personas no ven las mesas de 6 (mejora de la ronda 2)
+  const mesasGrupo = useMemo(() => mesasAdecuadas(mesas, personas), [mesas, personas])
+  const libres = useMemo(() => disponibilidad({ turnos, mesas: mesasGrupo, ocupadas, bloqueos, personas, fecha }), [turnos, mesasGrupo, ocupadas, bloqueos, personas, fecha])
+  const estados = useMemo(() => estadoMesas({ mesas: mesasGrupo, ocupadas, bloqueos, hora }), [mesasGrupo, ocupadas, bloqueos, hora])
   const garantia = requiereGarantia(personas)
   const errores = erroresDe(form)
   const errOperacion = garantia && !/^\d{6,12}$/.test(operacion) ? 'Ingresa el número de operación de Yape (6 a 12 dígitos).' : null
@@ -79,7 +85,7 @@ function FlujoReserva() {
   const reservar = async () => {
     setEnviando(true); setError('')
     try {
-      const { data } = await api.reservar({ restauranteId: rid, mesaId, fecha, hora, personas, ...form, garantia: garantia ? { operacion } : undefined })
+      const { data } = await api.reservar({ restauranteId: rid, mesaId, fecha, hora, personas, ...form, motivo: motivo ? (detalle.trim() ? `${motivo}: ${detalle.trim()}` : motivo) : '', garantia: garantia ? { operacion } : undefined })
       setHecha(data); setPoliticas(false)
       notificar('¡Reserva registrada! Te llegará un recordatorio 2 h antes.')
       window.scrollTo?.(0, 0)
@@ -114,6 +120,7 @@ function FlujoReserva() {
             <div><dt>Hora</dt><dd>{hecha.hora} – {hecha.horaFin}</dd></div>
             <div><dt>Mesa</dt><dd>{mesa?.nombre} · {mesa?.zona}</dd></div>
             <div><dt>Personas</dt><dd>{hecha.personas}</dd></div>
+            {hecha.motivo && <div><dt>Motivo</dt><dd>{hecha.motivo}</dd></div>}
             {hecha.garantia && <div><dt>Garantía</dt><dd>{soles(hecha.garantia.monto)} (op. {hecha.garantia.operacion})</dd></div>}
           </dl>
           <p className="hint hint--info">Para ver, modificar o cancelar tu reserva entra a <b>Mis reservas</b> con tu DNI y celular.</p>
@@ -169,7 +176,8 @@ function FlujoReserva() {
 
           {paso === 2 && resto && (<>
             <h2 className="h3">Elige tu mesa · {formatoLargo(fecha)}, {hora}</h2>
-            <MapaMesas mesas={mesas} estados={estados} personas={personas} seleccion={mesaId} onSelect={elegirMesa} />
+            <p className="muted mapa__nota">Te mostramos solo las mesas adecuadas para {personas} {personas === 1 ? 'persona' : 'personas'}, ubicadas en el plano del local.</p>
+            <MapaMesas mesas={mesasGrupo} estados={estados} personas={personas} seleccion={mesaId} onSelect={elegirMesa} plano />
             <div className="leyenda"><span className="ley ley--libre">Libre</span><span className="ley ley--sel">Tu mesa</span><span className="ley ley--ocupada">Ocupada</span><span className="ley ley--bloqueada">No disponible</span></div>
           </>)}
 
@@ -188,6 +196,25 @@ function FlujoReserva() {
                 </div>
               ))}
             </div>
+            <div className="form-grid motivo">
+              <div>
+                <label className="lbl" htmlFor="r-motivo">¿Celebran algo? (opcional)</label>
+                <select id="r-motivo" className="input" value={motivo} onChange={(e) => setMotivo(e.target.value)}>
+                  <option value="">Sin motivo especial</option>
+                  {MOTIVOS.map((m) => <option key={m}>{m}</option>)}
+                </select>
+              </div>
+              {motivo && (
+                <div>
+                  <label className="lbl" htmlFor="r-detalle">Detalle para el restaurante (opcional)</label>
+                  <input id="r-detalle" className="input" maxLength={100} value={detalle} onChange={(e) => setDetalle(e.target.value)}
+                    placeholder={motivo === 'Cumpleaños' ? 'Ej. Llevamos torta' : motivo === 'Aniversario' ? 'Ej. Mesa tranquila' : 'Ej. Silla para bebé'} />
+                </div>
+              )}
+            </div>
+            {['Cumpleaños', 'Reunión familiar'].includes(motivo) && personas < 6 && (
+              <p className="hint hint--info">¿Vienen más personas? Vuelve al paso 2: {resto.nombre} tiene mesas de hasta {maxPersonas} personas (desde 6 se pide una garantía de {soles(REGLAS.MONTO_GARANTIA)}).</p>
+            )}
             {garantia && (
               <div className="yape">
                 <strong>Garantía por Yape · {soles(REGLAS.MONTO_GARANTIA)}</strong>
@@ -210,6 +237,7 @@ function FlujoReserva() {
             <div><dt>Hora</dt><dd>{hora || '—'}</dd></div>
             <div><dt>Personas</dt><dd>{personas}</dd></div>
             <div><dt>Mesa</dt><dd>{mesas.find((m) => m.id === mesaId)?.nombre || '—'}</dd></div>
+            {motivo && <div><dt>Motivo</dt><dd>{motivo}</dd></div>}
           </dl>
           <div className="reservar__nav">
             {paso > 0 && <button className="btn btn--ghost" onClick={() => setPaso(paso - 1)}>Atrás</button>}

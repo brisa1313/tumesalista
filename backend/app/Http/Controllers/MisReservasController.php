@@ -48,6 +48,7 @@ class MisReservasController extends ApiController
         }
         if ($e = ReglasReserva::validarDni($r->datosCliente->dni, $r->idrestaurante, $d['fecha'], $r->idreserva)) return $this->error(...$e);
         if ($e = ReglasReserva::validar($r->idrestaurante, $d['mesaId'], $d['fecha'], $d['hora'], $d['personas'], $r->idreserva)) return $this->error(...$e);
+        if ($e = ReglasReserva::validarTamano($r->idrestaurante, $d['mesaId'], $d['personas'])) return $this->error(...$e);
         (new ReservaController())->aplicarCambio($r, $d);
         $r->update(['estado' => 'pendiente']); // el cambio se vuelve a reconfirmar con el recordatorio
         return $this->ok($r->fresh('datosCliente')->aJson(), 'Reserva modificada');

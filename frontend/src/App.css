@@ -491,3 +491,29 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (max-width:960px){ .editor{grid-template-columns:1fr} }
 .estado-api__btn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#f3e9e1;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;margin-left:4px}
 @media (hover:hover){ .estado-api__btn:hover{background:rgba(255,255,255,.12)} }
+
+/* ---------- Mejoras ronda 2 ---------- */
+/* Sin barras de desplazamiento visibles en pestañas y pasos (se siguen pudiendo deslizar) */
+.tabs-sec,.pasos{overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+.tabs-sec::-webkit-scrollbar,.pasos::-webkit-scrollbar{display:none}
+/* Aviso de carta referencial */
+.carta__aviso{display:flex;gap:10px;align-items:flex-start;background:var(--butter);border:1px solid var(--butter-d);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.45}
+.carta__aviso span:first-child{font-size:18px;line-height:1.2}
+.carta__alcohol{font-size:12px;color:var(--muted);margin:6px 0 0;font-style:italic}
+/* Motivo de la reserva */
+.motivo{margin-top:6px}
+.mapa__nota{margin:-4px 0 10px;font-size:14px}
+/* Plano del local por zonas */
+.plano{border:2px solid #cfc3b3;border-radius:16px;background:repeating-linear-gradient(45deg,#fbf7ef 0 14px,#f6efe4 14px 28px);padding:12px}
+.plano__zonas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.zona{background:rgba(255,255,255,.82);border:1.5px dashed #cfc3b3;border-radius:12px;padding:10px 12px 14px}
+.zona__titulo{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;gap:6px;align-items:center}
+.zona__mesas{display:flex;flex-wrap:wrap;gap:10px}
+.zona__mesas .mesa{width:92px;min-height:92px;flex:none}
+.zona__mesas .mesa--grande{width:120px}
+.zona--terraza,.zona--patio{background:rgba(232,244,236,.85)}
+.zona--privado,.zona--familiar{background:rgba(253,236,238,.7)}
+.zona--barra,.zona--barra-sushi{background:rgba(234,241,248,.85)}
+.plano__pie{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);font-weight:600}
+.plano__entrada{background:#fff;border:1.5px solid #cfc3b3;border-radius:999px;padding:3px 12px}
+.plano__cocina{background:#e8e1d6;border-radius:8px;padding:6px 18px;letter-spacing:.08em;text-transform:uppercase}

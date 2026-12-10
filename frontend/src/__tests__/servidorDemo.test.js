@@ -71,12 +71,12 @@ describe('servidor de demostración', () => {
     await expect(api('POST', '/reservas', { restauranteId: 1, ...a, personas: 2, ...CLIENTE })).rejects.toMatchObject({ status: 409 })
   })
   test('CRUD de mesas: crear, no bajar capacidad con reservas grandes, dar de baja', async () => {
-    const m = (await api('POST', '/admin/mesas', { nombre: 'Mesa 9', capacidad: 6, zona: 'Terraza' }, token)).data
-    expect(m).toMatchObject({ nombre: 'Mesa 9', capacidad: 6, activa: true })
-    await expect(api('POST', '/admin/mesas', { nombre: 'Mesa 9', capacidad: 2, zona: 'Salón' }, token)).rejects.toMatchObject({ status: 422 })
+    const m = (await api('POST', '/admin/mesas', { nombre: 'Mesa 20', capacidad: 6, zona: 'Terraza' }, token)).data
+    expect(m).toMatchObject({ nombre: 'Mesa 20', capacidad: 6, activa: true })
+    await expect(api('POST', '/admin/mesas', { nombre: 'Mesa 20', capacidad: 2, zona: 'Salón' }, token)).rejects.toMatchObject({ status: 422 })
     const a = await huecoLibre(1, 5)
     await api('POST', '/reservas', { restauranteId: 1, ...a, mesaId: m.id, personas: 5, ...CLIENTE })
-    await expect(api('PUT', `/admin/mesas/${m.id}`, { nombre: 'Mesa 9', capacidad: 4, zona: 'Terraza' }, token)).rejects.toMatchObject({ status: 409 })
+    await expect(api('PUT', `/admin/mesas/${m.id}`, { nombre: 'Mesa 20', capacidad: 4, zona: 'Terraza' }, token)).rejects.toMatchObject({ status: 409 })
     await expect(api('DELETE', `/admin/mesas/${m.id}`, null, token)).rejects.toMatchObject({ status: 409 })
   })
   test('el horario cambia los turnos que ve el comensal', async () => {

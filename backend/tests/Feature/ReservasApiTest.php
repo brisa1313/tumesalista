@@ -114,7 +114,8 @@ class ReservasApiTest extends TestCase
     public function test_admin_modifica_reserva_y_se_revalida(): void
     {
         $id = $this->reservar()->json('data.id');
-        $otraId = $this->reservar(['dni' => '71234567', 'celular' => '912345678', 'mesaId' => $this->mesa($this->resto, 3)->idmesa])->json('data.id');
+        $otraId = $this->reservar(['dni' => '71234567', 'celular' => '912345678', 'mesaId' => $this->mesa($this->resto, 3)->idmesa, 'personas' => 7,
+            'garantia' => ['operacion' => '12345678']])->assertCreated()->json('data.id');
         $t = $this->token();
         // mover a la Mesa 3 a la misma hora choca con la otra reserva
         $this->withToken($t)->putJson("/api/admin/reservas/$id", ['mesaId' => $this->mesa($this->resto, 3)->idmesa, 'fecha' => '2026-12-08', 'hora' => '20:00', 'personas' => 3])
@@ -184,5 +185,20 @@ class ReservasApiTest extends TestCase
         $mesa8 = $this->mesa($this->resto, 3)->idmesa;
         $this->reservar(['mesaId' => $mesa8, 'personas' => 6])->assertStatus(422);
         $this->reservar(['mesaId' => $mesa8, 'personas' => 6, 'garantia' => ['operacion' => '01234567']])->assertCreated()->assertJsonPath('data.garantia.monto', 20);
+    }
+
+    public function test_el_comensal_no_puede_ocupar_una_mesa_demasiado_grande(): void
+    {
+        // 2 personas no pueden reservar la mesa de 8 (mejora de la ronda 2)
+        $this->reservar(['personas' => 2, 'mesaId' => $this->mesa($this->resto, 3)->idmesa])
+            ->assertStatus(422)->assertJsonPath('message', 'Mesa 3 es para 8 personas: elige una mesa más adecuada para 2.');
+        // pero sí la de 2 o la de 4
+        $this->reservar(['personas' => 2, 'mesaId' => $this->mesa($this->resto, 2)->idmesa])->assertCreated();
+    }
+
+    public function test_se_guarda_el_motivo_de_la_reserva(): void
+    {
+        $this->reservar(['motivo' => 'Aniversario: mesa tranquila'])->assertCreated()->assertJsonPath('data.motivo', 'Aniversario: mesa tranquila');
+        $this->reservar(['dni' => '71234567', 'celular' => '912345678', 'motivo' => str_repeat('x', 151)])->assertStatus(422);
     }
 }

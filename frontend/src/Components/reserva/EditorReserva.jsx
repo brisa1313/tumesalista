@@ -5,7 +5,7 @@ import SelectorHorario from './SelectorHorario'
 import MapaMesas from './MapaMesas'
 import LeyendaHoras from './LeyendaHoras'
 import { useOcupacion } from '../../hooks/useOcupacion'
-import { disponibilidad, estadoMesas, REGLAS } from '../../utils/reglas'
+import { disponibilidad, estadoMesas, REGLAS, mesasAdecuadas } from '../../utils/reglas'
 import { formatoLargo } from '../../utils/fechas'
 
 /**
@@ -26,8 +26,10 @@ export default function EditorReserva({ reserva, restaurante, mesas: mesasProp, 
   const maxPersonas = modo === 'cliente' && !reserva.garantia ? REGLAS.PERSONAS_GARANTIA - 1 : Math.max(...mesas.map((m) => m.capacidad), 1)
   const diasCerrados = useMemo(() => restaurante.horario.filter((h) => !h.abierto).map((h) => h.dia), [restaurante.horario])
 
-  const libres = useMemo(() => disponibilidad({ turnos, mesas, ocupadas, bloqueos, personas, fecha, ignorarId: reserva.id }), [turnos, mesas, ocupadas, bloqueos, personas, fecha, reserva.id])
-  const estados = useMemo(() => estadoMesas({ mesas, ocupadas, bloqueos, hora, ignorarId: reserva.id }), [mesas, ocupadas, bloqueos, hora, reserva.id])
+  // El comensal solo ve mesas de su tamaño; el restaurante puede usar cualquiera
+  const mesasVisibles = useMemo(() => (modo === 'cliente' ? mesasAdecuadas(mesas, personas) : mesas), [modo, mesas, personas])
+  const libres = useMemo(() => disponibilidad({ turnos, mesas: mesasVisibles, ocupadas, bloqueos, personas, fecha, ignorarId: reserva.id }), [turnos, mesasVisibles, ocupadas, bloqueos, personas, fecha, reserva.id])
+  const estados = useMemo(() => estadoMesas({ mesas: mesasVisibles, ocupadas, bloqueos, hora, ignorarId: reserva.id }), [mesasVisibles, ocupadas, bloqueos, hora, reserva.id])
   const mesaValida = hora && libres[hora]?.includes(mesaId)
   const sinCambios = fecha === reserva.fecha && hora === reserva.hora && personas === reserva.personas && mesaId === reserva.mesaId
 
@@ -71,7 +73,7 @@ export default function EditorReserva({ reserva, restaurante, mesas: mesasProp, 
           <SelectorHorario turnos={turnos} valor={hora} onChange={cambiarHora} libresPorHora={libres} />
           {turnos.length > 0 && <LeyendaHoras personas={personas} />}
           <span className="lbl">Mesa</span>
-          <MapaMesas mesas={mesas} estados={estados} personas={personas} seleccion={mesaId} onSelect={elegirMesa} />
+          <MapaMesas mesas={mesasVisibles} estados={estados} personas={personas} seleccion={mesaId} onSelect={elegirMesa} plano />
           <div className="leyenda"><span className="ley ley--libre">Libre</span><span className="ley ley--sel">Elegida</span><span className="ley ley--ocupada">Ocupada</span><span className="ley ley--bloqueada">Bloqueada</span></div>
         </div>
       </div>

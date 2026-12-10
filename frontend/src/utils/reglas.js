@@ -49,6 +49,19 @@ export const bloqueoQueCruza = (bloqueos, mesaId, hora) => {
  * Disponibilidad de un día: para cada turno, las mesas libres para ese grupo.
  * ocupadas = [{ id, mesaId, hora }] (sin datos personales), ignorarId = reserva que se está editando.
  */
+/**
+ * Mesa adecuada al grupo (mejora de la ronda 2): hasta 2 sillas más que las personas;
+ * si el restaurante no tiene ninguna así, la más pequeña que alcance. Igual que ReglasReserva::limiteSillas en Laravel.
+ */
+export function limiteSillas(mesas, personas) {
+  const alcanzan = mesas.filter((m) => m.activa !== false && m.capacidad >= personas).map((m) => m.capacidad)
+  return Math.max(personas + 2, alcanzan.length ? Math.min(...alcanzan) : 0)
+}
+export const mesasAdecuadas = (mesas, personas) => {
+  const lim = limiteSillas(mesas, personas)
+  return mesas.filter((m) => m.capacidad >= personas && m.capacidad <= lim)
+}
+
 export function disponibilidad({ turnos, mesas, ocupadas, bloqueos, personas, fecha, ignorarId }) {
   const hoy = hoyISO()
   const res = {}

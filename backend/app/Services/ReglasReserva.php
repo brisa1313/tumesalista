@@ -133,6 +133,25 @@ class ReglasReserva
         return null;
     }
 
+    /**
+     * Mesa adecuada al tamaño del grupo (mejora de la ronda 2): el comensal no ocupa una mesa grande para pocas personas.
+     * Se permiten mesas de hasta 2 sillas más que el grupo; si el restaurante no tiene ninguna así, la más pequeña que alcance.
+     */
+    public static function limiteSillas(int $idrestaurante, int $personas): int
+    {
+        $menor = Mesa::where('idrestaurante', $idrestaurante)->where('estadogeneral', 1)->where('cantidadsillas', '>=', $personas)->min('cantidadsillas');
+        return max($personas + 2, (int) $menor);
+    }
+
+    public static function validarTamano(int $idrestaurante, int $idmesa, int $personas): ?array
+    {
+        $mesa = Mesa::find($idmesa);
+        if ($mesa && $mesa->cantidadsillas > self::limiteSillas($idrestaurante, $personas)) {
+            return ["{$mesa->nombremessa} es para {$mesa->cantidadsillas} personas: elige una mesa más adecuada para {$personas}.", 422];
+        }
+        return null;
+    }
+
     /** Reglas extra por DNI (solo para reservas que hace el comensal). */
     public static function validarDni(string $dni, int $idrestaurante, string $fecha, ?int $ignorarId = null): ?array
     {

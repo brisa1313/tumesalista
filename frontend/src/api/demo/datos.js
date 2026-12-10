@@ -4,27 +4,27 @@ import { REGLAS, turnosDelDia, seCruzan } from '../../utils/reglas'
 // Datos de demostración: los mismos que crea el seeder de Laravel (DatabaseSeeder.php)
 const R = [
   ['nonna', 'La Nonna Trattoria', 'Italiana', 'Miraflores', '#8E1825', 'Pastas frescas y pizzas a la leña.', 'Av. Larco 812, Miraflores', '01 445 1290', '987112334', 'reservas@lanonna.pe', '@lanonna.pe',
-    [[2, 'Ventana'], [2, 'Ventana'], [4, 'Salón'], [4, 'Salón'], [4, 'Salón'], [6, 'Terraza'], [6, 'Terraza'], [8, 'Privado']], ['admin.nonna', 'nonna123', 'Giulia Rossi'], ['12:00', '23:00', [1, 2, 3, 4, 5, 6, 7]]],
+    [[2, 'Ventana'], [2, 'Ventana'], [4, 'Salón'], [4, 'Salón'], [4, 'Salón'], [6, 'Terraza'], [6, 'Terraza'], [8, 'Privado'], [10, 'Privado']], ['admin.nonna', 'nonna123', 'Giulia Rossi'], ['12:00', '23:00', [1, 2, 3, 4, 5, 6, 7]]],
   ['norteno', 'Sabor Norteño', 'Criolla', 'Barranco', '#3D2722', 'Cabrito, arroz con pato y ceviche de mero.', 'Jr. Grau 245, Barranco', '01 247 3388', '955410220', 'hola@sabornorteno.pe', '@sabornorteno',
-    [[2, 'Barra'], [4, 'Salón'], [4, 'Salón'], [6, 'Salón'], [6, 'Patio'], [10, 'Patio']], ['admin.norteno', 'norte123', 'Martín Aguilar'], ['12:00', '22:30', [2, 3, 4, 5, 6, 7]]],
+    [[2, 'Barra'], [4, 'Salón'], [4, 'Salón'], [6, 'Salón'], [6, 'Patio'], [10, 'Patio'], [8, 'Salón']], ['admin.norteno', 'norte123', 'Martín Aguilar'], ['12:00', '22:30', [2, 3, 4, 5, 6, 7]]],
   ['sakura', 'Sakura Nikkei', 'Nikkei', 'San Isidro', '#C8D9EC', 'Makis, tiraditos y cocina fusión.', 'Calle Las Begonias 430, San Isidro', '01 421 6070', '944870115', 'contacto@sakuranikkei.pe', '@sakura.nikkei',
-    [[2, 'Barra sushi'], [2, 'Barra sushi'], [2, 'Barra sushi'], [4, 'Salón'], [4, 'Salón'], [6, 'Privado']], ['admin.sakura', 'sakura123', 'Kenji Tanaka'], ['12:30', '23:00', [1, 2, 3, 4, 5, 6]]],
+    [[2, 'Barra sushi'], [2, 'Barra sushi'], [2, 'Barra sushi'], [4, 'Salón'], [4, 'Salón'], [6, 'Privado'], [8, 'Privado'], [10, 'Privado']], ['admin.sakura', 'sakura123', 'Kenji Tanaka'], ['12:30', '23:00', [1, 2, 3, 4, 5, 6]]],
   ['brasa', 'Brasa & Leña', 'Parrillas', 'Surco', '#FFEDAD', 'Cortes a la parrilla y pollo a la brasa.', 'Av. Primavera 1550, Surco', '01 372 9014', '966302781', 'reservas@brasaylena.pe', '@brasaylena',
     [[4, 'Salón'], [4, 'Salón'], [4, 'Salón'], [6, 'Terraza'], [6, 'Terraza'], [8, 'Terraza'], [12, 'Familiar']], ['admin.brasa', 'brasa123', 'Rocío Vargas'], ['12:00', '23:30', [1, 2, 3, 4, 5, 6, 7]]],
 ]
 const CARTAS = {
   nonna: [['Entradas', 'Bruschetta clásica', 'Pan de masa madre, tomate, albahaca y aceite de oliva.', 22], ['Entradas', 'Burrata con pesto', 'Burrata cremosa, tomates cherry y pesto de la casa.', 38],
     ['Platos de fondo', 'Fettuccine Alfredo', 'Pasta fresca en salsa de mantequilla y parmesano.', 46], ['Platos de fondo', 'Pizza Margherita', 'Masa a la leña, mozzarella fior di latte y albahaca.', 42],
-    ['Platos de fondo', 'Lasagna de la Nonna', 'Ragú de carne cocido 6 horas y bechamel.', 52], ['Postres', 'Tiramisú', 'Receta tradicional con café y mascarpone.', 24], ['Bebidas', 'Limonada de hierbabuena', 'Jarra de 1 litro.', 18]],
+    ['Platos de fondo', 'Lasagna de la Nonna', 'Ragú de carne cocido 6 horas y bechamel.', 52], ['Postres', 'Tiramisú', 'Receta tradicional con café y mascarpone.', 24], ['Bebidas', 'Limonada de hierbabuena', 'Jarra de 1 litro.', 18], ['Bebidas con alcohol', 'Vino tinto de la casa', 'Copa de 150 ml.', 24], ['Bebidas con alcohol', 'Vino blanco Pinot Grigio', 'Copa de 150 ml.', 26], ['Bebidas con alcohol', 'Chianti Clásico', 'Botella de 750 ml.', 95], ['Bebidas con alcohol', 'Sangría de la Nonna', 'Jarra de 1 litro con frutas de estación.', 58]],
   norteno: [['Entradas', 'Ceviche de mero', 'Leche de tigre, camote glaseado y choclo.', 48], ['Entradas', 'Causa de cangrejo', 'Papa amarilla, palta y pulpa de cangrejo.', 34],
     ['Platos de fondo', 'Seco de cabrito', 'Con frejoles a la norteña y arroz.', 56], ['Platos de fondo', 'Arroz con pato', 'Pato confitado y arroz verde al culantro.', 54],
-    ['Postres', 'King Kong de manjar', 'Galleta, manjar blanco y dulce de piña.', 16], ['Bebidas', 'Chicha morada', 'Jarra de 1 litro.', 16]],
+    ['Postres', 'King Kong de manjar', 'Galleta, manjar blanco y dulce de piña.', 16], ['Bebidas', 'Chicha morada', 'Jarra de 1 litro.', 16], ['Bebidas con alcohol', 'Chicha de jora', 'Jarra de 1 litro, receta norteña.', 22], ['Bebidas con alcohol', 'Cusqueña rubia', 'Botella de 620 ml.', 15], ['Bebidas con alcohol', 'Cusqueña negra', 'Botella de 620 ml.', 16]],
   sakura: [['Entradas', 'Gyozas de cerdo', '6 unidades con salsa ponzu.', 28], ['Entradas', 'Tiradito nikkei', 'Pesca del día, salsa acevichada y ajonjolí.', 42],
     ['Platos de fondo', 'Maki acevichado', '10 cortes de langostino y palta.', 39], ['Platos de fondo', 'Ramen tonkotsu', 'Caldo de cerdo, chashu y huevo marinado.', 45],
-    ['Postres', 'Mochi de lúcuma', '3 unidades.', 20], ['Bebidas', 'Té verde helado', 'Vaso de 500 ml.', 12]],
+    ['Postres', 'Mochi de lúcuma', '3 unidades.', 20], ['Bebidas', 'Té verde helado', 'Vaso de 500 ml.', 12], ['Bebidas con alcohol', 'Sake caliente', 'Tokkuri de 180 ml.', 32], ['Bebidas con alcohol', 'Sake frío premium', 'Botella de 300 ml.', 55], ['Bebidas con alcohol', 'Cerveza Asahi Super Dry', 'Botella de 330 ml.', 18], ['Bebidas con alcohol', 'Cerveza Sapporo Premium', 'Lata de 355 ml.', 18], ['Bebidas con alcohol', 'Cerveza Kirin Ichiban', 'Botella de 330 ml.', 18]],
   brasa: [['Entradas', 'Anticuchos de corazón', 'Con papa dorada y choclo.', 32], ['Entradas', 'Chorizo parrillero', 'Con chimichurri de la casa.', 26],
     ['Platos de fondo', 'Pollo a la brasa (1/4)', 'Papas fritas y ensalada.', 29], ['Platos de fondo', 'Bife de chorizo 400 g', 'Con guarnición a elección.', 79],
-    ['Platos de fondo', 'Parrilla familiar', 'Para 4: cortes, chorizo, pollo y guarniciones.', 189], ['Postres', 'Suspiro limeño', 'Clásico de la casa.', 18], ['Bebidas', 'Jarra de maracuyá', '1 litro.', 18]],
+    ['Platos de fondo', 'Parrilla familiar', 'Para 4: cortes, chorizo, pollo y guarniciones.', 189], ['Postres', 'Suspiro limeño', 'Clásico de la casa.', 18], ['Bebidas', 'Jarra de maracuyá', '1 litro.', 18], ['Bebidas con alcohol', 'Sangría', 'Jarra de 1 litro.', 55], ['Bebidas con alcohol', 'Cerveza nacional', 'Botella de 620 ml.', 14], ['Bebidas con alcohol', 'Pisco sour', 'Clásico, con pisco quebranta.', 26]],
 }
 const PROMOS = {
   nonna: [['Martes de pasta', 'Todas las pastas con descuento.', '-20%', 'Martes', 45, true], ['Pizza 2x1', 'En pizzas clásicas, solo en salón.', '2x1', 'Lunes a jueves', 20, true]],
