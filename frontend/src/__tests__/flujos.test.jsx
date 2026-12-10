@@ -29,6 +29,17 @@ describe('flujos completos (modo demo)', () => {
     expect(within(plato).getByText('S/ 42.00')).toBeInTheDocument()
   })
 
+  test('desde Reservar mesa se puede ver la carta sin salir del flujo (mejora ronda 1)', async () => {
+    await montar('/reservar')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver carta y promociones de La Nonna Trattoria' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Carta de La Nonna Trattoria' })
+    expect(await within(dialogo).findByText('Pizza Margherita')).toBeInTheDocument()
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Reservar en La Nonna Trattoria' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '¿Cuántas personas?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Ver carta y promociones/ })).toBeInTheDocument() // sigue disponible en el resumen
+  })
+
   test('Mis reservas valida DNI y celular y muestra el DNI bloqueado', async () => {
     await montar('/mis-reservas')
     const boton = await screen.findByRole('button', { name: 'Ver mis reservas' })

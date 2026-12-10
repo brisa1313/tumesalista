@@ -10,6 +10,7 @@ import Calendario from '../reserva/Calendario'
 import ListaReservas from '../reserva/ListaReservas'
 import EditorReserva from '../reserva/EditorReserva'
 import Modal from '../ui/Modal'
+import { buscarReservas } from '../../utils/buscar'
 
 const FILTROS = [['activas', 'Activas'], ['todas', 'Todas'], ['pendiente', 'Por reconfirmar'], ['confirmada', 'Confirmadas'], ['cerradas', 'Atendidas / canceladas']]
 const PREGUNTA = {
@@ -28,6 +29,11 @@ export default function AdminReservas({ resto }) {
   const actualizado = useSelector((s) => s.admin.actualizado)
   const [fecha, setFecha] = useState(hoyISO())
   const [filtro, setFiltro] = useState('activas')
+  // Buscador global (mejora ronda 1): el cliente llama y no recuerda la fecha de su reserva
+  const [buscar, setBuscar] = useState('')
+  const [soloProximas, setSoloProximas] = useState(true)
+  const buscando = buscar.trim().length >= 2
+  const resultados = useMemo(() => (buscando ? buscarReservas(reservas, buscar, { soloProximas }) : []), [reservas, buscar, soloProximas, buscando])
   const [editando, setEditando] = useState(null)
   const [pregunta, setPregunta] = useState(null)
 
@@ -85,6 +91,24 @@ export default function AdminReservas({ resto }) {
         </div>
       </aside>
       <div>
+        <div className="buscador" role="search">
+          <span className="buscador__lupa" aria-hidden="true">🔍</span>
+          <input className="input buscador__input" type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)}
+            placeholder="Buscar reserva por nombre, DNI, celular o código" aria-label="Buscar reserva por nombre, DNI, celular o código" />
+          {buscar && <button type="button" className="buscador__x" onClick={() => setBuscar('')} aria-label="Limpiar búsqueda">×</button>}
+        </div>
+        {buscando ? (
+          <>
+            <div className="admin-res__top">
+              <h2 className="h3" aria-live="polite">{resultados.length} {resultados.length === 1 ? 'resultado' : 'resultados'} para “{buscar.trim()}”</h2>
+              <label className="check check--sm"><input type="checkbox" checked={soloProximas} onChange={(e) => setSoloProximas(e.target.checked)} /> Solo próximas y activas</label>
+            </div>
+            {resultados.length
+              ? <ListaReservas reservas={resultados.slice(0, 30)} mesas={mesas} onAccion={onAccion} ahora={horaSimulada} mostrarFecha onVerDia={(f) => { setFecha(f); setBuscar('') }} />
+              : <p className="vacio">No encontramos reservas{soloProximas ? ' próximas' : ''} con ese dato.{soloProximas && ' Prueba desmarcando “Solo próximas y activas”.'}</p>}
+            {resultados.length > 30 && <p className="hint hint--gris">Se muestran las 30 primeras. Escribe más datos para afinar la búsqueda.</p>}
+          </>
+        ) : (<>
         <div className="admin-res__top">
           <h2 className="h3">{formatoLargo(fecha)}</h2>
           <span className="en-vivo" title="Se actualiza cada 15 segundos"><span className="en-vivo__punto" />En vivo · {actualizado ? new Date(actualizado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}</span>
@@ -94,6 +118,7 @@ export default function AdminReservas({ resto }) {
           {FILTROS.map(([k, t]) => <button key={k} className={`chip ${filtro === k ? 'is-sel' : ''}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t}</button>)}
         </div>
         <ListaReservas reservas={visibles} mesas={mesas} onAccion={onAccion} ahora={horaSimulada} />
+        </>)}
       </div>
 
       {editando && <EditorReserva reserva={editando} restaurante={resto} mesas={mesas} modo="admin" onGuardar={guardarEdicion} onCerrar={() => setEditando(null)} />}

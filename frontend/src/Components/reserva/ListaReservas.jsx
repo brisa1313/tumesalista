@@ -1,16 +1,19 @@
 import { memo } from 'react'
 import { ETIQUETA_ESTADO, sinRespuesta, toleranciaVencida } from '../../utils/reglas'
-import { soles } from '../../utils/fechas'
+import { soles, formatoCorto } from '../../utils/fechas'
 
 // Una fila de reserva del panel. memo: con el polling cada 15 s solo se repintan las filas que cambian
 // `ahora` no se usa dentro: al cambiar (hora simulada) obliga a recalcular las alertas de la fila
 // eslint-disable-next-line no-unused-vars
-const Fila = memo(function Fila({ r, mesa, onAccion, ahora }) {
+const Fila = memo(function Fila({ r, mesa, onAccion, ahora, mostrarFecha, onVerDia }) {
   const alerta = sinRespuesta(r), tarde = toleranciaVencida(r)
   const activa = ['pendiente', 'confirmada'].includes(r.estado)
   return (
     <li className={`item ${alerta ? 'item--alerta' : ''}`}>
-      <div className="item__hora"><strong>{r.hora}</strong><small>{r.horaFin}</small></div>
+      <div className="item__hora">
+        {mostrarFecha && <button type="button" className="item__fecha" onClick={() => onVerDia?.(r.fecha)} title="Ver todas las reservas de ese día">{formatoCorto(r.fecha)}</button>}
+        <strong>{r.hora}</strong><small>{r.horaFin}</small>
+      </div>
       <div className="item__body">
         <strong>{r.nombres} {r.apellidos}</strong>
         <span className="muted">{r.personas} pers · {mesa?.nombre || 'Mesa'}{mesa ? ` (${mesa.zona})` : ''} · DNI {r.dni} · {r.celular}</span>
@@ -32,11 +35,11 @@ const Fila = memo(function Fila({ r, mesa, onAccion, ahora }) {
   )
 })
 
-function ListaReservas({ reservas, mesas, onAccion, ahora }) {
+function ListaReservas({ reservas, mesas, onAccion, ahora, mostrarFecha, onVerDia }) {
   if (!reservas.length) return <p className="vacio">No hay reservas para este día.</p>
   return (
     <ul className="lista">
-      {reservas.map((r) => <Fila key={r.id} r={r} mesa={mesas.find((m) => m.id === r.mesaId)} onAccion={onAccion} ahora={ahora} />)}
+      {reservas.map((r) => <Fila key={r.id} r={r} mesa={mesas.find((m) => m.id === r.mesaId)} onAccion={onAccion} ahora={ahora} mostrarFecha={mostrarFecha} onVerDia={onVerDia} />)}
     </ul>
   )
 }

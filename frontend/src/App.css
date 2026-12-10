@@ -466,3 +466,26 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .estado-api{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;opacity:.85;margin:20px 0 0}
 .estado-api__punto{width:8px;height:8px;border-radius:50%;background:var(--butter-d)}
 .estado-api--ok .estado-api__punto{background:#5fd08a;animation:pulso 1.8s infinite}
+/* ---------- Ver carta desde la reserva (mejora ronda 1) ---------- */
+.resto-op{display:flex;flex-direction:column;gap:6px}
+.resto-op .resto{width:100%}
+.resto__carta{align-self:flex-start;border:0;background:transparent;color:var(--cherry);font-weight:600;font-size:14px;padding:4px 6px;border-radius:8px;cursor:pointer;transition:background .15s}
+.resumen__carta{border:0;background:transparent;padding:0;font-size:14px;text-align:left;cursor:pointer;margin:-2px 0 4px}
+.promos--modal{grid-template-columns:1fr}
+@media (hover:hover){
+  .resto__carta:hover{background:var(--butter)}
+  .resumen__carta:hover{text-decoration:underline}
+}
+/* ---------- Buscador de reservas del panel (mejora ronda 1) ---------- */
+.buscador{position:relative;margin-bottom:14px}
+.buscador__input{padding-left:40px;padding-right:40px;height:46px;font-size:15px;border-radius:999px}
+.buscador__lupa{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.7}
+.buscador__x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:var(--cream);font-size:18px;cursor:pointer}
+.check--sm{margin-top:0;font-size:14px;font-weight:500}
+.item__fecha{border:0;background:var(--butter);color:var(--choc);font-weight:700;font-size:11px;border-radius:6px;padding:2px 6px;margin-bottom:3px;cursor:pointer;white-space:nowrap}
+.item:has(.item__fecha){grid-template-columns:84px 1fr auto}
+@media (hover:hover){ .item__fecha:hover{background:var(--butter-d)} }
+.buscador__input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+/* Editor de reserva: el calendario no ocupa más de 340px y la hora/mesa aprovechan el resto */
+.editor{grid-template-columns:minmax(0,340px) minmax(0,1fr)}
+@media (max-width:960px){ .editor{grid-template-columns:1fr} }

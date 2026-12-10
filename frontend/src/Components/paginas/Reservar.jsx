@@ -15,6 +15,7 @@ import MensajeSimulado from '../reserva/MensajeSimulado'
 import Modal from '../ui/Modal'
 import Cargando from '../ui/Cargando'
 import LeyendaHoras from '../reserva/LeyendaHoras'
+import VerCartaModal from '../carta/VerCartaModal'
 
 const PASOS = ['Restaurante', 'Fecha y hora', 'Mesa', 'Tus datos']
 const VACIO = { dni: '', nombres: '', apellidos: '', celular: '', correo: '' }
@@ -44,6 +45,7 @@ function FlujoReserva() {
   const [error, setError] = useState('')
   const [hecha, setHecha] = useState(null)
   const [respondiendo, setRespondiendo] = useState(false)
+  const [cartaDe, setCartaDe] = useState(null) // restaurante cuya carta se está viendo
 
   // Al elegir restaurante se salta al primer día que atiende
   useEffect(() => { if (resto) setFecha((f) => (turnosDelDia(resto.horario, f).length ? f : primerDiaAbierto(resto.horario))) }, [resto])
@@ -141,7 +143,7 @@ function FlujoReserva() {
         <div className="card reservar__main">
           {paso === 0 && (<>
             <h2 className="h3">¿Dónde quieres comer?</h2>
-            <SelectorRestaurante restaurantes={restaurantes} valor={rid} onChange={elegirResto} activasHoy={hoy} />
+            <SelectorRestaurante restaurantes={restaurantes} valor={rid} onChange={elegirResto} activasHoy={hoy} onVerCarta={setCartaDe} />
           </>)}
 
           {paso === 1 && resto && (
@@ -203,6 +205,7 @@ function FlujoReserva() {
           <h2 className="h3">Tu reserva</h2>
           <dl className="resumen">
             <div><dt>Restaurante</dt><dd>{resto?.nombre || '—'}</dd></div>
+            {resto && <button type="button" className="link resumen__carta" onClick={() => setCartaDe(resto.id)}>🍽 Ver carta y promociones</button>}
             <div><dt>Fecha</dt><dd>{paso >= 1 && resto ? formatoLargo(fecha) : '—'}</dd></div>
             <div><dt>Hora</dt><dd>{hora || '—'}</dd></div>
             <div><dt>Personas</dt><dd>{personas}</dd></div>
@@ -214,6 +217,11 @@ function FlujoReserva() {
           </div>
         </aside>
       </div>
+
+      {cartaDe && (
+        <VerCartaModal resto={restaurantes.find((r) => r.id === cartaDe)} elegido={cartaDe === rid}
+          onElegir={(id) => { elegirResto(id); setCartaDe(null); setPaso(1) }} onCerrar={() => setCartaDe(null)} />
+      )}
 
       <Modal abierto={politicas} titulo="Antes de confirmar" onCerrar={() => setPoliticas(false)}
         acciones={<><button className="btn btn--ghost" onClick={() => setPoliticas(false)}>Volver</button>
