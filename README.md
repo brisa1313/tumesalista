@@ -1,7 +1,12 @@
 # tumesalista.pe
 
 Plataforma de reservas de mesas para varios restaurantes. Proyecto final del curso **Desarrollo de Interfaces 2 (IDAT)**.
-Integrantes: **Jhonatan Morzán** y **Brisaida Uceda**.
+## Integrantes
+
+| Nombre | GitHub |
+|---|---|
+| Brisaida Uceda | [@brisa1313](https://github.com/brisa1313) |
+| Jhonatan Morzán | [@ross0311](https://github.com/ross0311) |
 
 | Carpeta | Qué contiene |
 |---|---|
