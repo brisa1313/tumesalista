@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Reserva extends Model
 {
@@ -32,10 +33,16 @@ class Reserva extends Model
         ];
     }
 
-    // Se conserva el listado de clase (antes era el procedimiento almacenado Listareservas)
-    public static function sp_listareservas()
+    /** Listado de clase con el procedimiento almacenado Listareservas (une reserva, cliente y mesa). */
+    public static function sp_listareservas(?int $idrestaurante = null)
     {
-        return self::query()->join('cliente', 'idcliente', '=', 'reserva.cliente')->join('mesa', 'idmesa', '=', 'reserva.mesa')
-            ->select('fechareserva', 'nombres', 'nombremessa', 'horainicio', 'motivo', 'tipopago')->get();
+        if (DB::getDriverName() === 'mysql') return DB::select('CALL Listareservas(?)', [$idrestaurante]);
+        // SQLite (pruebas automáticas): misma consulta que el procedimiento
+        return DB::table('reserva as r')->join('cliente as c', 'c.idcliente', '=', 'r.cliente')->join('mesa as m', 'm.idmesa', '=', 'r.mesa')
+            ->join('restaurante as re', 're.idrestaurante', '=', 'r.idrestaurante')
+            ->when($idrestaurante, fn ($q) => $q->where('r.idrestaurante', $idrestaurante))
+            ->select('r.idreserva', 're.nombre as restaurante', 'r.fechareserva', 'r.horainicio', 'r.horafin', 'c.dni', 'c.nombres', 'c.apellidos', 'c.telefono',
+                'm.nombremessa', 'm.ubicacionmesa', 'r.cantidadpersonas', 'r.motivo', 'r.tipopago', 'r.estado')
+            ->orderByDesc('r.fechareserva')->orderByDesc('r.horainicio')->get()->all();
     }
 }

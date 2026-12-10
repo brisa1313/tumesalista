@@ -16,6 +16,12 @@ class ReservaController extends ApiController
         return response()->json(Reserva::sp_listareservas(), 200);
     }
 
+    /** GET /admin/listareservas — el mismo procedimiento, solo con las reservas de su restaurante. */
+    public function listadoAdmin(Request $request)
+    {
+        return response()->json(Reserva::sp_listareservas((int) $this->admin($request)->idrestaurante), 200);
+    }
+
     /** POST /reservas — el comensal reserva sin cuenta (DNI + datos de contacto). */
     public function store(Request $request)
     {

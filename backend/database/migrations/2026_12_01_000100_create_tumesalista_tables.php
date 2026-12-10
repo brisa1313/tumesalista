@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -85,6 +86,7 @@ return new class extends Migration
             $t->date('fechasistema');
             $t->integer('usuario')->default(1);
             $t->tinyInteger('estadocliente')->default(1);
+            $t->unsignedBigInteger('idrestaurante')->nullable(); // restaurante que lo registró desde el panel (null = se registró al reservar)
         });
 
         Schema::create('reserva', function (Blueprint $t) {
@@ -128,10 +130,31 @@ return new class extends Migration
             $t->date('hasta');
             $t->tinyInteger('activa')->default(1);
         });
+
+        // Procedimiento almacenado de clase: une reserva, cliente y mesa y devuelve nombres en lugar de códigos.
+        // p_restaurante = NULL lista todos los restaurantes. (Solo MySQL; en las pruebas con SQLite el modelo usa una consulta equivalente.)
+        if (DB::getDriverName() === 'mysql') {
+            DB::unprepared('DROP PROCEDURE IF EXISTS Listareservas');
+            DB::unprepared(<<<'SQL'
+CREATE PROCEDURE Listareservas(IN p_restaurante INT)
+BEGIN
+    SELECT r.idreserva, re.nombre AS restaurante, r.fechareserva, r.horainicio, r.horafin,
+           c.dni, c.nombres, c.apellidos, c.telefono, m.nombremessa, m.ubicacionmesa,
+           r.cantidadpersonas, r.motivo, r.tipopago, r.estado
+    FROM reserva r
+    INNER JOIN cliente c ON c.idcliente = r.cliente
+    INNER JOIN mesa m ON m.idmesa = r.mesa
+    INNER JOIN restaurante re ON re.idrestaurante = r.idrestaurante
+    WHERE p_restaurante IS NULL OR r.idrestaurante = p_restaurante
+    ORDER BY r.fechareserva DESC, r.horainicio DESC;
+END
+SQL);
+        }
     }
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'mysql') DB::unprepared('DROP PROCEDURE IF EXISTS Listareservas');
         foreach (['promocion', 'platos', 'reserva', 'cliente', 'bloqueo_mesa', 'mesa', 'horario', 'usuario_admin', 'restaurante'] as $tabla) {
             Schema::dropIfExists($tabla);
         }

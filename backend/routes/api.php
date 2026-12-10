@@ -62,6 +62,12 @@ Route::middleware(TokenAdmin::class)->prefix('admin')->group(function () {
     Route::put('/platos/{id}', [PlatoController::class, 'update']);
     Route::delete('/platos/{id}', [PlatoController::class, 'destroy']);
 
+    Route::get('/clientes', [ClienteController::class, 'listarAdmin']);
+    Route::post('/clientes', [ClienteController::class, 'store']);
+    Route::put('/clientes/{id}', [ClienteController::class, 'update']);
+    Route::delete('/clientes/{id}', [ClienteController::class, 'destroy']);
+    Route::get('/listareservas', [ReservaController::class, 'listadoAdmin']); // procedimiento almacenado Listareservas
+
     Route::get('/promociones', [PromocionController::class, 'index']);
     Route::post('/promociones', [PromocionController::class, 'store']);
     Route::put('/promociones/{id}', [PromocionController::class, 'update']);
@@ -69,6 +75,7 @@ Route::middleware(TokenAdmin::class)->prefix('admin')->group(function () {
 });
 
 // ---------- Rutas de los ejercicios de clase (solo lectura) ----------
+// /listareservas usa el procedimiento almacenado Listareservas (todas las reservas)
 Route::get('/listarplatos', [PlatoController::class, 'listado']);
 Route::get('/clientes', [ClienteController::class, 'index']);
 Route::get('/listareservas', [ReservaController::class, 'listado']);

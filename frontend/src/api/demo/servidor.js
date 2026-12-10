@@ -75,6 +75,44 @@ const propio = (a, x, nombre) => { if (!x || x.restauranteId !== a.restauranteId
 const exigir = (cond, campo, msg) => { if (!cond) falla(422, msg, { [campo]: [msg] }) }
 const igual = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase() // unicidad sin importar mayúsculas
 
+// ---------- clientes (en Laravel: tabla cliente; aquí se arman una vez a partir de las reservas) ----------
+function clientes() {
+  if (!db.clientes) {
+    const vistos = new Map()
+    for (const r of db.reservas) if (!vistos.has(r.dni)) vistos.set(r.dni, { id: db.seq++, dni: r.dni, nombres: r.nombres, apellidos: r.apellidos, celular: r.celular, correo: r.correo, registrado: r.fecha < hoyISO() ? r.fecha : hoyISO(), restauranteId: null })
+    db.clientes = [...vistos.values()]; guardar()
+  }
+  return db.clientes
+}
+function guardarClienteDeReserva(d) {
+  const c = clientes().find((x) => x.dni === d.dni)
+  const datos = { nombres: d.nombres.trim(), apellidos: d.apellidos.trim(), celular: d.celular, correo: d.correo.trim().toLowerCase() }
+  if (c) Object.assign(c, datos); else db.clientes.push({ id: db.seq++, dni: d.dni, ...datos, registrado: hoyISO(), restauranteId: null })
+}
+function clientesDe(rid) {
+  const resumen = new Map()
+  for (const r of db.reservas) if (r.restauranteId === rid) {
+    const x = resumen.get(r.dni) || { reservas: 0, inasistencias: 0, ultima: null }
+    x.reservas++; if (r.estado === 'no_asistio') x.inasistencias++; if (!x.ultima || r.fecha > x.ultima) x.ultima = r.fecha
+    resumen.set(r.dni, x)
+  }
+  const json = (c) => ({ id: c.id, dni: c.dni, nombres: c.nombres, apellidos: c.apellidos, celular: c.celular, correo: c.correo, registrado: c.registrado, ...(resumen.get(c.dni) || { reservas: 0, inasistencias: 0, ultima: null }) })
+  return { lista: clientes().filter((c) => c.restauranteId === rid || resumen.has(c.dni)), json }
+}
+const clienteVisible = (rid, id) => clientesDe(rid).lista.find((c) => c.id === +id) || falla(404, 'Cliente no encontrado')
+function validarCliente(d, ignorar) {
+  for (const k of ['dni', 'nombres', 'apellidos', 'celular', 'correo']) { const v = VALIDA[k](String(d[k] ?? '')); exigir(v === true, k, v) }
+  exigir(!clientes().some((c) => c.dni === d.dni && c.id !== ignorar), 'dni', 'Ya existe un cliente con ese DNI.')
+  return { dni: d.dni, nombres: d.nombres.trim(), apellidos: d.apellidos.trim(), celular: d.celular, correo: d.correo.trim().toLowerCase() }
+}
+// Mismas columnas que el procedimiento almacenado Listareservas (reserva + cliente + mesa)
+const filaListado = (r) => {
+  const m = db.mesas.find((x) => x.id === r.mesaId) || {}
+  return { idreserva: r.id, restaurante: db.restaurantes.find((x) => x.id === r.restauranteId)?.nombre, fechareserva: r.fecha, horainicio: r.hora, horafin: r.horaFin,
+    dni: r.dni, nombres: r.nombres, apellidos: r.apellidos, telefono: r.celular, nombremessa: m.nombre, ubicacionmesa: m.zona, cantidadpersonas: r.personas,
+    motivo: r.motivo || '', tipopago: r.garantia ? 'Garantía Yape' : 'En el local', estado: r.estado }
+}
+
 // ---------- rutas ----------
 const RUTAS = [
   ['GET', /^\/test$/, () => 'api funcionando'],
@@ -102,7 +140,7 @@ const RUTAS = [
     const r = { id: db.seq++, restauranteId: d.restauranteId, mesaId: d.mesaId, fecha: d.fecha, hora: d.hora, horaFin: aHora(aMinutos(d.hora) + REGLAS.DURACION_MIN),
       personas: d.personas, estado: 'pendiente', motivo: (d.motivo || '').trim(), garantia: garantia ? { monto: REGLAS.MONTO_GARANTIA, operacion: d.garantia.operacion } : null,
       dni: d.dni, nombres: d.nombres.trim(), apellidos: d.apellidos.trim(), celular: d.celular, correo: d.correo.trim().toLowerCase() }
-    db.reservas.push(r)
+    db.reservas.push(r); guardarClienteDeReserva(d)
     return ok(r, 'Reserva registrada')
   }],
   ['POST', /^\/mis-reservas$/, (_p, d) => {
@@ -219,6 +257,23 @@ const RUTAS = [
     return ok(p, 'Plato actualizado')
   }],
   ['DELETE', /^\/admin\/platos\/(\d+)$/, ([id], _d, t) => { const p = propio(adminDe(t), db.platos.find((x) => x.id === +id), 'Plato'); db.platos = db.platos.filter((x) => x !== p); return ok(null, 'Plato eliminado correctamente') }],
+  ['GET', /^\/admin\/clientes$/, (_p, _d, t) => { const { lista, json } = clientesDe(adminDe(t).restauranteId); return lista.map(json).sort((a, b) => (a.apellidos + a.nombres).localeCompare(b.apellidos + b.nombres)) }],
+  ['POST', /^\/admin\/clientes$/, (_p, d, t) => {
+    const a = adminDe(t); const c = { id: db.seq++, ...validarCliente(d), registrado: hoyISO(), restauranteId: a.restauranteId }
+    clientes().push(c); return ok(clientesDe(a.restauranteId).json(c), 'Cliente registrado')
+  }],
+  ['PUT', /^\/admin\/clientes\/(\d+)$/, ([id], d, t) => {
+    const a = adminDe(t); const c = clienteVisible(a.restauranteId, id); const datos = validarCliente(d, c.id)
+    // Como en Laravel las reservas apuntan al cliente, sus reservas muestran los datos nuevos
+    for (const r of db.reservas) if (r.dni === c.dni) Object.assign(r, datos)
+    Object.assign(c, datos); return ok(clientesDe(a.restauranteId).json(c), 'Cliente actualizado')
+  }],
+  ['DELETE', /^\/admin\/clientes\/(\d+)$/, ([id], _d, t) => {
+    const c = clienteVisible(adminDe(t).restauranteId, id); const n = db.reservas.filter((r) => r.dni === c.dni).length
+    if (n) falla(422, `No se puede eliminar: el cliente tiene ${n} ${n === 1 ? 'reserva registrada' : 'reservas registradas'}. Puedes modificar sus datos.`)
+    db.clientes = db.clientes.filter((x) => x !== c); return ok(null, 'Cliente eliminado')
+  }],
+  ['GET', /^\/admin\/listareservas$/, (_p, _d, t) => { const rid = adminDe(t).restauranteId; return db.reservas.filter((r) => r.restauranteId === rid).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora)).map(filaListado) }],
   ['GET', /^\/admin\/promociones$/, (_p, _d, t) => db.promos.filter((p) => p.restauranteId === adminDe(t).restauranteId).sort((a, b) => b.id - a.id)],
   ['POST', /^\/admin\/promociones$/, (_p, d, t) => { const a = adminDe(t); validarPromo(d); promoUnica(a.restauranteId, d.titulo); const p = { id: db.seq++, restauranteId: a.restauranteId, ...limpiaPromo(d) }; db.promos.push(p); return ok(p, 'Promoción publicada') }],
   ['PUT', /^\/admin\/promociones\/(\d+)$/, ([id], d, t) => { const p = propio(adminDe(t), db.promos.find((x) => x.id === +id), 'Promoción'); validarPromo(d); promoUnica(p.restauranteId, d.titulo, p.id); Object.assign(p, limpiaPromo(d)); return ok(p, 'Promoción actualizada') }],

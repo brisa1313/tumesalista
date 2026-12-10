@@ -517,3 +517,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .plano__pie{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);font-weight:600}
 .plano__entrada{background:#fff;border:1.5px solid #cfc3b3;border-radius:999px;padding:3px 12px}
 .plano__cocina{background:#e8e1d6;border-radius:8px;padding:6px 18px;letter-spacing:.08em;text-transform:uppercase}
+
+/* Clientes */
+.chip--mini{font-size:11px;padding:1px 8px;margin-left:6px}
+.mas{margin-top:12px}

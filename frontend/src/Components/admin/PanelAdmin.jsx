@@ -14,8 +14,9 @@ const AdminMesas = lazy(() => import('./AdminMesas'))
 const AdminCarta = lazy(() => import('./AdminCarta'))
 const AdminPromociones = lazy(() => import('./AdminPromociones'))
 const AdminReportes = lazy(() => import('./AdminReportes'))
+const AdminClientes = lazy(() => import('./AdminClientes'))
 
-const TABS = [['reservas', 'Reservas'], ['mesas', 'Mesas y horario'], ['carta', 'Carta y precios'], ['promos', 'Promociones'], ['reportes', 'Reportes']]
+const TABS = [['reservas', 'Reservas'], ['mesas', 'Mesas y horario'], ['carta', 'Carta y precios'], ['promos', 'Promociones'], ['clientes', 'Clientes'], ['reportes', 'Reportes']]
 
 function Panel() {
   const { sesion, dispatch: ui, notificar } = useUi()
@@ -54,6 +55,7 @@ function Panel() {
         {tab === 'mesas' && <AdminMesas resto={resto} />}
         {tab === 'carta' && <AdminCarta resto={resto} />}
         {tab === 'promos' && <AdminPromociones resto={resto} />}
+        {tab === 'clientes' && <AdminClientes />}
         {tab === 'reportes' && <AdminReportes resto={resto} />}
       </Suspense>
     </section>

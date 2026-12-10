@@ -46,3 +46,10 @@ export const REGLAS_BLOQUEO = {
   hasta: [[(v, f) => v > f.desde, 'La hora final debe ser mayor que la inicial.']],
   motivo: [lleno('Indica el motivo del bloqueo.')],
 }
+export const REGLAS_CLIENTE = {
+  dni: [lleno('Ingresa el DNI.'), [(v) => /^\d{8}$/.test(String(v).trim()), 'El DNI tiene 8 dígitos.']],
+  nombres: [lleno('Escribe los nombres.'), [(v) => String(v).trim().length >= 2, 'Mínimo 2 letras.']],
+  apellidos: [lleno('Escribe los apellidos.'), [(v) => String(v).trim().length >= 2, 'Mínimo 2 letras.']],
+  celular: [lleno('Ingresa el celular.'), [(v) => /^9\d{8}$/.test(String(v).trim()), 'El celular tiene 9 dígitos y empieza con 9.']],
+  correo: [lleno('Ingresa el correo.'), [(v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()), 'Correo no válido.']],
+}
