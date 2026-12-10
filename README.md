@@ -1,5 +1,7 @@
 # tumesalista.pe
 
+🌐 **Aplicación publicada:** https://tumesalista-pi.vercel.app/ (modo demostración, no necesita Laravel)
+
 Plataforma de reservas de mesas para varios restaurantes. Proyecto final del curso **Desarrollo de Interfaces 2 (IDAT)**.
 ## Integrantes
 
