@@ -28,15 +28,6 @@ deja DNI, nombres, apellidos, celular y correo, confirma por un recordatorio de 
 Reglas contra reservas falsas: recordatorio 2 h antes, 15 min de tolerancia, 2 inasistencias en 90 días bloquean el DNI 30 días,
 máximo 3 reservas activas por DNI y 1 por restaurante por día, garantía Yape de S/ 20 para 6 o más personas.
 
-## Cómo cumple la rúbrica final
-
-| Criterio | Dónde se ve |
-|---|---|
-| 1. Diseños de interacción avanzada (Figma) | Prototipo completo (pantallas 01–22) con componentes interactivos: botón, mesa, horario e interruptor con hover, clic y Smart Animate |
-| 2. Prueba de usabilidad y optimización | Guía de pruebas con tareas C1–C5 y A1–A5, SUS y resultados. React.memo, useMemo, useCallback y React.lazy; el pie de página muestra el tiempo de cada respuesta de la API |
-| 3. Entorno y componentes en React | `frontend/src`: `Components/` (layout, paginas, reserva, carta, admin, ui), `store/` (Redux), `context/` (Context + useReducer), `hooks/`, `api/`, `utils/` |
-| 4. Interfaces dinámicas y consumo de APIs | Panel: CRUD de **mesas**, **platos**, **promociones** y **reservas**; bloqueos y horario. Vista del cliente: restaurantes, carta, precios y promociones traídos de la API |
-| 5. Pruebas y validación de datos | Ningún formulario guarda campos vacíos o con solo espacios; no se repiten mesas, platos, promociones ni bloqueos (sin importar mayúsculas), ni dos reservas en la misma mesa y hora. Se valida en React y otra vez en Laravel, con mensajes en español. Pruebas: `src/__tests__/validaciones.test.jsx` y `backend/tests/Feature/ValidacionesTest.php` |
 
 ## Ejecutar en local
 
@@ -68,8 +59,3 @@ cd frontend && npm run test:ci   # Jest + Testing Library
 cd backend  && php artisan test  # PHPUnit
 ```
 
-## Publicar en Vercel
-1. Subir este repositorio a GitHub.
-2. En Vercel: *Add New → Project*, elegir el repositorio y en **Root Directory** poner `frontend`.
-3. Vercel lee `frontend/vercel.json` y `.env.production` (`REACT_APP_MODO=demo`), así que la versión publicada funciona sin la API local.
-4. Cada push a `main` vuelve a publicar; GitHub Actions corre las pruebas antes.
